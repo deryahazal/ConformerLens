@@ -1,6 +1,6 @@
 # Error budget of conformer-averaged dipole moments: full benchmark analysis
 
-*26 November 2026 · Data: Folmsbee & Hutchison conformer benchmark, commit `0109c8e` (MIT license) · No new quantum-chemical calculations.*
+*26 November 2026 · Data: Folmsbee & Hutchison conformer benchmark, commit `0109c8e` ([MIT license](../examples/UPSTREAM-LICENSE.txt)) · No new quantum-chemical calculations.*
 
 ## Summary
 

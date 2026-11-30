@@ -11,3 +11,6 @@ screen*/
 # upstream benchmark checkout (~220 MB), fetched as described in benchmark/RESULTS.md
 benchmark/data/
 .ruff_cache/
+# intermediate table rebuilt by benchmark/build_table.py; the neutral subset is stored
+benchmark/results/conformers.csv
+.pytest_cache/

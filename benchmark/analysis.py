@@ -108,6 +108,22 @@ def per_molecule(frame, ref_e="E_dlpno", ref_mu="mu_b3lyp"):
     return pd.DataFrame(rows)
 
 
+def recall_at(labels, scores, fraction):
+    """Share of positives among the `fraction` highest scores, with ties at the cut counted proportionally.
+
+    This is the expected recall under random tie-breaking, so it does not depend on how a sort orders equal
+    scores (which changed between numpy versions for integer-valued scores).
+    """
+    y, s = np.asarray(labels, dtype=bool), np.asarray(scores, dtype=float)
+    k = int(round(fraction * len(y)))
+    if k == 0 or not y.any():
+        return 0.0
+    cut = np.sort(s)[::-1][k - 1]
+    above, tied = s > cut, s == cut
+    caught = y[above].sum() + y[tied].sum() * (k - above.sum()) / tied.sum()
+    return float(caught / y.sum())
+
+
 def boot(values, stat, gen=None):
     gen = gen or rng
     v = np.asarray(values, dtype=float)
@@ -219,11 +235,7 @@ for col, label in (("scr_gfn2_gast", "GFN2 energies + Gasteiger dipoles (Conform
         i = rng.integers(0, len(s), len(s))
         if t[i].min() != t[i].max():
             aucs.append(roc_auc_score(t[i], s[i]))
-    order = np.argsort(-s)
-    rec = {}
-    for frac in (0.1, 0.2, 0.3):
-        k = int(round(frac * len(s)))
-        rec[f"recall_flag_top_{int(frac*100)}pct"] = float(t[order[:k]].sum() / t.sum())
+    rec = {f"recall_flag_top_{int(frac*100)}pct": recall_at(t, s, frac) for frac in (0.1, 0.2, 0.3)}
     screen[label] = {"n": int(ok.sum()), "auc": float(auc),
                      "auc_ci": [float(np.percentile(aucs, 2.5)), float(np.percentile(aucs, 97.5))], **rec}
 summary["screening"] = screen
@@ -356,10 +368,8 @@ def auc_with_ci(y, score, gen, other=None):
     if other is not None:
         out["auc_minus_reference"] = out["auc"] - out["auc_reference"]
         out["auc_minus_reference_ci"] = [float(np.percentile(diffs, 2.5)), float(np.percentile(diffs, 97.5))]
-    order = np.argsort(-score, kind="stable")
     for frac in (0.1, 0.2, 0.3):
-        k = int(round(frac * len(y)))
-        out[f"recall_flag_top_{int(frac * 100)}pct"] = float(y[order[:k]].sum() / y.sum())
+        out[f"recall_flag_top_{int(frac * 100)}pct"] = recall_at(y, score, frac)
     return out
 
 

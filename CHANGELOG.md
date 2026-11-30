@@ -29,6 +29,9 @@ All notable changes to this project are documented here. The format follows
 - `validation/`: a pre-registered prospective test of the critical-energy-error screen. It contains the protocol, hypotheses H1–H3 with decision rules, a reproducible selection (150 new molecules from the wwPDB Chemical Component Dictionary, a 10-molecule pilot and 30 benchmark molecules), a CREST → xtb → ORCA pipeline, and a standard-library analysis tested end to end on synthetic output. It is not frozen yet.
 - `CITATION.cff` and this changelog.
 
+### Fixed
+- Benchmark: recall values now count ties at the cut-off proportionally. With the default numpy sort, the order of equal scores changed between numpy 2.4 and 2.5, which moved the recall of the integer-valued "conformers within 1 kcal/mol" score (now 5%, 11% and 16% instead of 6%, 12% and 19%). No other published number changed.
+
 ## [0.2.0] — 2026-11-26
 
 ### Added

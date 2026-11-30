@@ -104,7 +104,9 @@ A molecule is "at risk" when its single-conformer error at the reference level e
 | Single − mean score: GFN2 energies + Gasteiger dipoles | 0.73 [0.66–0.80] | 32% | 49% | 61% |
 | Gasteiger dipole range only | 0.72 [0.66–0.77] | 12% | 35% | 61% |
 | ConformerLens score: MMFF energies + Gasteiger dipoles | 0.63 [0.55–0.71] | 20% | 38% | 46% |
-| Number of GFN2 conformers within 1 kcal/mol only | 0.39 [0.33–0.45] | 6% | 12% | 19% |
+| Number of GFN2 conformers within 1 kcal/mol only | 0.39 [0.33–0.45] | 5% | 11% | 16% |
+
+Recall values count molecules tied with the score at the cut-off proportionally, which is the expected value under random tie-breaking. This matters only for the integer-valued last score.
 
 The number of low-energy conformers on its own does not indicate risk; its AUC is below 0.5. The signal comes from combining how much the dipole varies across conformers with the energy weights, which is what both ConformerLens scores do.
 

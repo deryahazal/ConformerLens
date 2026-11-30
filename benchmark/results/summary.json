@@ -886,9 +886,9 @@
     0.3305,
     0.4497
    ],
-   "recall_flag_top_10pct": 0.058,
-   "recall_flag_top_20pct": 0.1159,
-   "recall_flag_top_30pct": 0.1884
+   "recall_flag_top_10pct": 0.0535,
+   "recall_flag_top_20pct": 0.107,
+   "recall_flag_top_30pct": 0.1605
   }
  },
  "CNBPCT_full_ensemble": {

@@ -239,6 +239,18 @@ class ScreenTests(CliBase):
         self.assertNotIn("<b>x</b>",page)
         self.assertIn("&lt;b&gt;x&lt;/b&gt;",page)
 
+    def test_pages_use_plain_punctuation(self):
+        # house style: no em or en dashes and no middle dots in the generated pages
+        out=self.root/"style"
+        self.assertEqual(self.cli(EX/"screen_demo.csv","--electronic","--screen","--tolerance","0.5","-o",out),0)
+        pages=[(out/"screen.html").read_text(encoding="utf-8"),
+               (ROOT/"conformerlens"/"report.html").read_text(encoding="utf-8"),
+               (ROOT/"START_HERE.html").read_text(encoding="utf-8")]
+        for page in pages:
+            for ch in ("—","–","·"):
+                self.assertNotIn(ch,page)
+        self.assertIn("<th>Above 0.5 D</th>",pages[0])
+
 
 if __name__=="__main__":
     unittest.main()

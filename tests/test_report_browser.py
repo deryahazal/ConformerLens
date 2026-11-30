@@ -81,7 +81,7 @@ class ReportInBrowserTests(unittest.TestCase):
             page = (Path(d) / "out" / "report.html").read_text(encoding="utf-8")
         checks = """
          if(by("meanLabel").textContent!=="Boltzmann mean 13C shift")throw Error("label");
-         if(by("propHead").textContent!=="13C shift · ppm")throw Error("head");
+         if(by("propHead").textContent!=="13C shift (ppm)")throw Error("head");
          if(!by("mean").textContent.endsWith(" ppm"))throw Error("unit");
          if(by("versus").textContent.includes("√"))throw Error("rms shown for a non-dipole property");
          if(!by("geometry").hidden)throw Error("geometry section without geometries");
@@ -100,8 +100,9 @@ class ReportInBrowserTests(unittest.TestCase):
         checks = """
          if(by("robust").hidden)throw Error("robust hidden");
          if(!by("budgetbody").textContent.includes("kcal/mol in either direction"))throw Error("budget text");
-         if(!by("noisebody").textContent.includes("5th–95th percentiles"))throw Error("noise text");
+         if(!by("noisebody").textContent.includes("5th to 95th percentiles"))throw Error("noise text");
          if(by("lowest").rows.length<1)throw Error("lowest table");
+         if(/[–—·]/.test(document.body.innerText))throw Error("dash or middle dot in the rendered page");
         """
         self.assertEqual(run_probe(page, checks), "pass")
         self.assertEqual(run_probe(plain, 'if(!by("robust").hidden)throw Error("shown without data");'), "pass")

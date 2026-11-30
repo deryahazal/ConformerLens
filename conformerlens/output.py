@@ -76,50 +76,58 @@ def write_screen(out, record):
         (tmp / "screen.json").write_text(json.dumps(record, ensure_ascii=False, indent=2, allow_nan=False),
                                          encoding="utf-8")
         tol = record["tolerance"]
-        head = ["#", "Molecule / state", "Conformers", f"Boltzmann mean ({unit})",
-                f"Minimum-energy conformer ({unit})", f"Single − mean ({unit})", "Largest weight",
-                f"Steepest slope ({unit} per kcal/mol)"]
+        head = ["Rank", "Molecule (state)", "Conformers", f"Boltzmann mean ({unit})",
+                f"Minimum-energy conformer ({unit})", f"Single minus mean ({unit})"]
+        if tol is not None:
+            head.append(f"Above {tol:g} {unit}")
+        head += ["Largest weight", f"Steepest slope ({unit} per kcal/mol)"]
         if tol is not None:
             head.append(f"Energy error to move mean by {tol:g} {unit} (kcal/mol)")
         body = []
         for rank, s in enumerate(record["groups"], 1):
-            mark = ' class="flag"' if s["flagged"] else ""
-            cells = [str(rank), f"{s['molecule_id']} · {s['state_id']}", str(s["conformers"]), f"{s['mean']:.3f}",
+            cells = [str(rank), f"{s['molecule_id']} ({s['state_id']})", str(s["conformers"]), f"{s['mean']:.3f}",
                      f"{', '.join(s['minimum_ids'])} = {s['minimum_value']:.3f}",
-                     f"{s['single_conformer_deviation']:.3f}", f"{100 * s['largest_weight']:.1f}%",
-                     f"{s['max_abs_derivative_per_kcal']:.3f} ({s['most_sensitive_id']})"]
+                     f"{s['single_conformer_deviation']:.3f}"]
+            if tol is not None:
+                cells.append("yes" if s["flagged"] else "no")
+            cells += [f"{100 * s['largest_weight']:.1f}%",
+                      f"{s['max_abs_derivative_per_kcal']:.3f} ({s['most_sensitive_id']})"]
             if tol is not None:
                 crit = s["critical_energy_error_kcal"]
                 cells.append("out of reach" if crit is None else f"{crit:.3f}")
-            body.append(f"<tr{mark}>" + "".join(f"<td>{escape(c)}</td>" for c in cells) + "</tr>")
-        flag_note = (f"Rows marked ⚑ exceed the tolerance of {tol:g} {escape(unit)}." if tol is not None
-                     else "No tolerance was set, so no rows are flagged.")
+            body.append("<tr>" + "".join(f"<td>{escape(c)}</td>" for c in cells) + "</tr>")
+        flag_note = (f"The column \"Above {tol:g} {escape(unit)}\" marks groups whose single-conformer deviation "
+                     "exceeds the tolerance." if tol is not None else "No tolerance was set, so no groups are flagged.")
         page = SCREEN_PAGE.format(
-            title=escape(f"{record['property']['name']} · {len(record['groups'])} groups"),
-            source=escape(f"{record['input_file']} · SHA-256 {record['input_sha256'][:12]}… · "
-                          f"ConformerLens {record['version']}"),
+            title=escape(f"Property: {record['property']['name']}. Groups: {len(record['groups'])}."),
+            source=escape(f"Input file {record['input_file']}, SHA-256 {record['input_sha256'][:12]}, "
+                          f"ConformerLens {record['version']}."),
             flag_note=flag_note, head="".join(f"<th>{escape(h)}</th>" for h in head), body="\n".join(body))
         (tmp / "screen.html").write_text(page, encoding="utf-8")
 
 
 SCREEN_PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ConformerLens · Screen</title><style>
-body{{margin:0;background:#f1f5f3;color:#182d36;font:15px/1.5 Inter,"Segoe UI",Arial,sans-serif}}
-main{{max-width:1100px;margin:auto;background:#fff;min-height:100vh;padding:30px clamp(14px,4vw,44px)}}
-h1{{font-size:clamp(28px,5vw,42px);letter-spacing:-.04em;margin:0 0 6px}}p{{margin:6px 0}}.sub{{color:#4a6065;font-size:.9rem}}
-.scroll{{overflow:auto}}table{{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums;margin-top:14px}}
-td,th{{border-bottom:1px solid #cbdcd9;padding:8px;text-align:left;white-space:nowrap}}th{{background:#edf3f1;vertical-align:bottom}}
-tr.flag td:first-child::before{{content:"⚑ ";color:#ae5936}}tr.flag{{background:#fff6ee}}
+<title>ConformerLens: screen</title><style>
+*{{box-sizing:border-box}}
+body{{margin:0;background:#fff;color:#111;font:17px/1.55 Georgia,"Times New Roman",serif;font-variant-numeric:lining-nums}}
+main{{max-width:1100px;margin:0 auto;padding:40px 24px 64px}}
+h1{{font-size:28px;font-weight:normal;margin:0 0 10px}}p{{margin:8px 0}}
+.scroll{{overflow-x:auto}}
+table{{border-collapse:collapse;width:100%;margin:16px 0;font-variant-numeric:lining-nums tabular-nums}}
+th,td{{padding:5px 10px;text-align:left;vertical-align:bottom;white-space:nowrap}}
+thead th{{border-top:2px solid #111;border-bottom:1px solid #111}}
+tbody tr:last-child td{{border-bottom:2px solid #111}}
+th+th+th,td+td+td{{text-align:right}}
 </style></head><body><main><h1>ConformerLens screen</h1><p>{title}</p>
-<p class="sub">Groups are ranked by how far the minimum-energy conformer lies from the Boltzmann-weighted mean
-of the supplied conformers. A large value means a single-geometry result is unrepresentative under these energies;
-consider a full ensemble or better relative energies for those groups. {flag_note}</p>
-<p class="sub">The steepest slope is the largest |∂mean/∂E| over conformers: the conformer whose energy matters most.
-With a tolerance, the last column is the smallest error bound on every conformer's energy (each may be off by up to
-that much, in either direction) for which some combination of errors moves the mean by the tolerance; smaller means
-more fragile. Weights are conditional on each supplied conformer list.</p>
+<p>Groups are ranked by how far the minimum-energy conformer lies from the Boltzmann-weighted mean of the supplied
+conformers. A large value means a single-geometry result is unrepresentative under these energies; a full ensemble or
+better relative energies are then worth the cost. {flag_note}</p>
+<p>The steepest slope is the largest |dmean/dE| over the conformers, that is, the conformer whose energy matters most.
+With a tolerance, the last column is the smallest error bound on every conformer energy (each may be off by up to that
+much, in either direction) for which some combination of errors moves the mean by the tolerance. Smaller values mean
+more fragile results. Weights are conditional on each supplied conformer list.</p>
 <div class="scroll"><table><thead><tr>{head}</tr></thead><tbody>
 {body}
-</tbody></table></div><p class="sub">{source}</p></main></body></html>
+</tbody></table></div><p>{source}</p></main></body></html>
 """

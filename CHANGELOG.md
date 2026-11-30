@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Changed
+- Report and screen pages use a plain academic layout: serif type, rule-only tables, no coloured panels or grey captions, and no em or en dashes. The screen marks groups above the tolerance in an explicit column.
 - The README is now a short overview; the full reference moved to `docs/USAGE.md`.
 - Without `--target`, the conformer with the largest local sensitivity |∂mean/∂E| is varied (previously: the last row).
 - The report's geometry panel compares the target with the lowest-energy other conformer of the current preview.

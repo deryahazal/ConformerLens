@@ -12,8 +12,13 @@ All notable changes to this project are documented here. The format follows
 - The README is now a short overview; the full reference moved to `docs/USAGE.md`.
 - Without `--target`, the conformer with the largest local sensitivity |∂mean/∂E| is varied (previously: the last row).
 - The report's geometry panel compares the target with the lowest-energy other conformer of the current preview.
+- The command-line summary labels the robustness results as referring to the saved scenario.
+- `conformerlens.crest` checks `--charge`, `--multiplicity`, `--temperature` and related options before reading any file, and names the option in the error.
+- Packaging uses an SPDX license expression (`license = "MIT"`, setuptools 77 or newer).
+- Draft pre-registration: H2 is inconclusive when fewer than 29 molecules are out of reach, and the choice of reference functional is described as an assumption.
 
 ### Added
+- `--rank-by critical` for `--screen`: ranks groups by the critical energy error, most fragile first.
 - Robustness to errors in all relative energies at once:
   - `--tolerance` now works for a single group. It reports the critical energy error: the exact smallest per-conformer error bound that can move the mean by the tolerance, plus a first-order estimate. With `--screen`, every group gets this value as an extra column.
   - `--energy-sd` and `--gap-scale-sd` run a Monte Carlo with independent per-conformer noise and one shared factor that rescales all gaps. It reports mean percentiles, the probability that each conformer is lowest, and the probability of exceeding the tolerance. The per-conformer probability is added to `conformer_weights.csv`.
@@ -32,6 +37,11 @@ All notable changes to this project are documented here. The format follows
 - `CITATION.cff` and this changelog.
 
 ### Fixed
+- The worst-case scan lost the weight of conformers far above the minimum (about 20 kcal/mol at 298 K), which made the "exact" extremes and the critical energy error wrong in such cases. Prefix and suffix sums are now accumulated separately. No published benchmark number changed.
+- The critical energy error raised an error, and stopped a whole `--screen` run, when the tolerance lay within rounding of the largest possible shift.
+- Duplicate detection grouped structures by chaining, so `--drop-duplicates` could drop a structure that differs from the one kept. Every member must now match the group's kept structure directly.
+- With tied minimum-energy conformers, the screen now shows the value that the single-conformer deviation refers to.
+- Documentation: the outputs table, the 2ε meaning of the critical energy error, the range for GFN2 and ANI weights (9 to 13%), and outdated references were corrected.
 - Benchmark: recall values now count ties at the cut-off proportionally. With the default numpy sort, the order of equal scores changed between numpy 2.4 and 2.5, which moved the recall of the integer-valued "conformers within 1 kcal/mol" score (now 5%, 11% and 16% instead of 6%, 12% and 19%). No other published number changed.
 
 ## [0.2.0] - 2026-11-26

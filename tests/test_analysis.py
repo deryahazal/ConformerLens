@@ -64,6 +64,8 @@ class NumericalTests(unittest.TestCase):
         self.assertAlmostEqual(s["single_conformer_deviation"], evaluate(PAIR, T)["mean"] - 1.5)
         self.assertAlmostEqual(s["max_abs_derivative_per_kcal"],
                                max(map(abs, evaluate(PAIR, T)["derivative_per_kcal"])))
+        tie = screen([Conformer("A", 0, 1.0), Conformer("B", 0, 4.0), Conformer("C", 0.2, 2.0)], T)
+        self.assertAlmostEqual(abs(tie["minimum_value"] - tie["mean"]), tie["single_conformer_deviation"])
 
     def test_leave_one_out_underflow(self):
         table=[Conformer("dominant",0,1),Conformer("rare",10000,9)]
@@ -226,10 +228,26 @@ class ScreenTests(CliBase):
         for args in ([mixed,"--screen"],[EX/"two_state.csv","--screen","--shift","1"],
                      [EX/"two_state.csv","--screen","--energy-sd","0.3"],
                      [EX/"two_state.csv","--screen","--tolerance","-1"],
-                     [EX/"screen_demo.csv","--screen"]):
+                     [EX/"screen_demo.csv","--screen"],
+                     [EX/"screen_demo.csv","--electronic","--screen","--rank-by","critical"],
+                     [EX/"two_state.csv","--rank-by","critical","--tolerance","0.5"]):
             with self.subTest(args=args):
                 self.assertEqual(self.cli(*args,"-o",self.root/"rejected"),2)
                 self.assertFalse((self.root/"rejected").exists())
+
+    def test_rank_by_critical_energy_error(self):
+        out=self.root/"critical"
+        self.assertEqual(self.cli(EX/"screen_demo.csv","--electronic","--screen","--tolerance","0.5",
+                                  "--rank-by","critical","-o",out),0)
+        record=json.loads((out/"screen.json").read_text(encoding="utf-8"))
+        crit=[g["critical_energy_error_kcal"] for g in record["groups"]]
+        finite=[c for c in crit if c is not None]
+        self.assertEqual(finite,sorted(finite))
+        self.assertEqual(crit[len(finite):],[None]*(len(crit)-len(finite)))  # out of reach comes last
+        self.assertEqual(record["rank_by"],"critical")
+        ids=[g["molecule_id"] for g in record["groups"]]
+        self.assertLess(ids.index("omegapdb_1is0"),7)  # missed by the deviation ranking, caught here
+        self.assertIn("ranked by their critical energy error",(out/"screen.html").read_text(encoding="utf-8"))
 
     def test_screen_html_escapes_text(self):
         rows=[dict(r,molecule_id="<b>x</b>") for r in self.example_rows()]

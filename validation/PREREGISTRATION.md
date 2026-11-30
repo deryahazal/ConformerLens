@@ -39,6 +39,7 @@ Exploratory, reported without decision rules:
 **Sample size.** H1 needs enough at-risk molecules. The benchmark prevalence was 11%. The selection filters (4–10 rotatable bonds, at least two N/O atoms) favour flexible, polar molecules, where the prevalence should be higher. With 150 molecules and an assumed 15–20% prevalence, about 20–30 are expected to be at risk, which gives an AUC interval half-width of roughly 0.07–0.09.
 
 - If fewer than **15** arm-B molecules are at risk, H1 and H3 are reported as *inconclusive (underpowered)*, not as failed.
+- If fewer than **29** arm-B molecules are out of reach, H2 is reported as *inconclusive*. Below 29, even zero at-risk molecules cannot bring the 95% upper bound under 0.10. With complete ensembles of up to 200 conformers, far fewer molecules may be out of reach than the 49% seen with the benchmark's 10 conformers.
 - **Reducing the size after the pilot.** If the pilot shows that 150 molecules cannot be computed with the available resources, arm B may be cut to the first N molecules of the frozen random order, with N ≥ 100. This decision may use only the pilot's measured cost, never any arm-B result, and it is recorded in `DEVIATIONS.md`.
 
 ## 4. Molecule selection
@@ -72,7 +73,7 @@ The protocol is the same for all groups. It is implemented in [`pipeline/`](pipe
    - DLPNO-CCSD(T)/cc-pVTZ single points on reference conformers within 2.0 kcal/mol (at most 15).
    - xtb `--hess` mRRHO corrections.
 
-The ωB97X-D reference is chosen for cost. On the benchmark, ensemble means with ωB97X-D weights differed from DLPNO-CCSD(T) by more than 0.5 D in only 1.5% of molecules [0.7–2.5%].
+The ωB97X-D3 reference is chosen for cost, and it is an assumption, not a tested choice. The benchmark tested the related ωB97X-D functional, and only for the energies (with B3LYP dipoles): ensemble means with ωB97X-D weights differed from DLPNO-CCSD(T) by more than 0.5 D in 1.5% of molecules [0.7–2.5%]. Neither ωB97X-D3 nor ωB97X dipoles as a reference were tested there. Exploratory analysis E5 checks the reference energies against DLPNO-CCSD(T) on the lowest conformers.
 
 ## 6. Outcomes
 

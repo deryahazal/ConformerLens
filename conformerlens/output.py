@@ -98,7 +98,12 @@ def write_screen(out, record):
             body.append("<tr>" + "".join(f"<td>{escape(c)}</td>" for c in cells) + "</tr>")
         flag_note = (f"The column \"Above {tol:g} {escape(unit)}\" marks groups whose single-conformer deviation "
                      "exceeds the tolerance." if tol is not None else "No tolerance was set, so no groups are flagged.")
+        ranking = ("Groups are ranked by their critical energy error, most fragile first; groups whose mean cannot "
+                   "move by the tolerance come last." if record.get("rank_by") == "critical" else
+                   "Groups are ranked by how far the minimum-energy conformer lies from the Boltzmann-weighted mean "
+                   "of the supplied conformers.")
         page = SCREEN_PAGE.format(
+            ranking=ranking,
             title=escape(f"Property: {record['property']['name']}. Groups: {len(record['groups'])}."),
             source=escape(f"Input file {record['input_file']}, SHA-256 {record['input_sha256'][:12]}, "
                           f"ConformerLens {record['version']}."),
@@ -120,13 +125,14 @@ thead th{{border-top:2px solid #111;border-bottom:1px solid #111}}
 tbody tr:last-child td{{border-bottom:2px solid #111}}
 th+th+th,td+td+td{{text-align:right}}
 </style></head><body><main><h1>ConformerLens screen</h1><p>{title}</p>
-<p>Groups are ranked by how far the minimum-energy conformer lies from the Boltzmann-weighted mean of the supplied
-conformers. A large value means a single-geometry result is unrepresentative under these energies; a full ensemble or
-better relative energies are then worth the cost. {flag_note}</p>
+<p>{ranking} A large single-conformer deviation means a single-geometry result is unrepresentative under these
+energies; a full ensemble or better relative energies are then worth the cost. {flag_note}</p>
 <p>The steepest slope is the largest |dmean/dE| over the conformers, that is, the conformer whose energy matters most.
-With a tolerance, the last column is the smallest error bound on every conformer energy (each may be off by up to that
-much, in either direction) for which some combination of errors moves the mean by the tolerance. Smaller values mean
-more fragile results. Weights are conditional on each supplied conformer list.</p>
+With a tolerance, the last column is the critical energy error: the smallest error bound on every conformer energy
+(each may be off by up to that much, in either direction, so a gap between two conformers by up to twice as much) for
+which some combination of errors moves the mean by the tolerance. Smaller values mean more fragile results. In the
+benchmark this ranking found the molecules at risk better than the single-conformer deviation. Weights are conditional
+on each supplied conformer list.</p>
 <div class="scroll"><table><thead><tr>{head}</tr></thead><tbody>
 {body}
 </tbody></table></div><p>{source}</p></main></body></html>

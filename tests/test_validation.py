@@ -122,7 +122,9 @@ class PipelineAndAnalysis(unittest.TestCase):
         a = self.run_analysis()[0]["analysis"]
         self.assertEqual(a["H1"]["verdict"], "inconclusive (underpowered)")
         self.assertEqual(a["H3"]["verdict"], "inconclusive (underpowered)")
-        self.assertEqual(a["H2"]["verdict"], "not supported")  # 0 of 20: upper bound 0.139 > 0.10
+        # 0 of 20 out of reach at risk: the upper bound (0.139) cannot pass, so the verdict is inconclusive
+        self.assertEqual(a["H2"]["verdict"], "inconclusive (fewer than 29 molecules out of reach)")
+        self.assertAlmostEqual(a["H2"]["upper_95"], 1 - 0.05 ** (1 / 20), places=6)
 
     def test_descriptive_mode(self):
         build(self.work, risky=2, safe=2)

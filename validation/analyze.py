@@ -156,9 +156,11 @@ def confirmatory(rows):
     out = [r for r in rows if r["critical_b973c_kcal"] == math.inf]
     k = sum(r["at_risk"] for r in out)
     upper = clopper_pearson_upper(k, len(out))
+    # Below this many, even zero at-risk molecules cannot bring the upper bound under 0.10 (n >= 29 needed).
+    min_out = PROTOCOL["analysis"]["minimum_out_of_reach_for_H2"]
     res["H2"] = {"out_of_reach": len(out), "at_risk_among_them": k, "upper_95": upper, "rule": succ["H2"],
-                 "verdict": "inconclusive (no molecule out of reach)" if upper is None else
-                 ("supported" if upper <= 0.10 else "not supported")}
+                 "verdict": f"inconclusive (fewer than {min_out} molecules out of reach)" if len(out) < min_out
+                 else ("supported" if upper <= 0.10 else "not supported")}
     res["H3"] = {"auc_primary": a, "auc_comparison": auc(y, comp), "difference": None if a is None else a - auc(y, comp),
                  "difference_ci": [dlo, dhi], "rule": succ["H3"],
                  "verdict": "inconclusive (underpowered)" if not enough else

@@ -7,7 +7,7 @@ import unittest
 
 from conformerlens.__main__ import main as lens
 from conformerlens.core import evaluate
-from conformerlens.crest import conformer_ids, main as crest, read_ensemble
+from conformerlens.crest import conformer_ids, duplicate_clusters, main as crest, read_ensemble
 from conformerlens.inputs import infer_bonds, molfile, read_csv, xyzfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -107,6 +107,25 @@ class CrestImportTests(unittest.TestCase):
     def test_ids_widen_for_large_ensembles(self):
         self.assertEqual(conformer_ids(3), ["conf001", "conf002", "conf003"])
         self.assertEqual(conformer_ids(1200)[-1], "conf1200")
+
+    def test_bad_options_are_named_before_files_are_read(self):
+        for extra, word in ((["--charge", "1"], "--charge"), (["--temperature", "0"], "--temperature"),
+                            (["--multiplicity", "0"], "--multiplicity")):
+            with self.subTest(extra=extra):
+                err = StringIO()
+                with contextlib.redirect_stdout(StringIO()), contextlib.redirect_stderr(err):
+                    code = crest(["missing.xyz", "--properties", "missing.csv", "--molecule-id", "m",
+                                  "--property-protocol", "p", "-o", str(self.root / "x"), *extra])
+                self.assertEqual(code, 2)
+                self.assertIn(word, err.getvalue())  # named before the missing files are noticed
+
+    def test_duplicates_match_the_kept_structure_directly(self):
+        # 0 -> 0.077 -> 0.154 angstrom: each step is within 0.125 A, but the ends are not
+        def struct(dz):
+            return {"atoms": [["O", 0, 0, 0], ["H", 0.96 + dz, 0, 0], ["C", 0, 1.4, 0.5],
+                              ["N", 1.2, 1.0, -0.8], ["H", -0.5, -0.6, 0.9]], "energy": -10.0}
+        duplicates, _ = duplicate_clusters([struct(0.0), struct(0.077), struct(0.154)], "hartree")
+        self.assertEqual(duplicates, [[0, 1]])
 
     def test_single_structure_xyz_geometry(self):
         path = self.write("w.xyz", WATER.format(e="water"))

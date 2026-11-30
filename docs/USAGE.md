@@ -4,7 +4,7 @@ Everything about inputs, options and outputs. For an overview, see the [README](
 
 ## The demo
 
-**Open `START_HERE.html`** in your browser after extracting the ZIP. It shows all ten published conformers of `omegacsd_CNBPCT` with DLPNO-CCSD(T) energies and B3LYP dipoles. **Original energies** gives the reference mean of 4.365 D. The minimum-energy conformer alone (rmsd29, 1.878 D) is 2.49 D below it. **Saved scenario** lowers the high-dipole conformer rmsd91 by 1 kcal/mol, which is a typical DFT error, and the mean rises to 6.744 D.
+**Open `START_HERE.html`** in your browser. It shows all ten published conformers of `omegacsd_CNBPCT` with DLPNO-CCSD(T) energies and B3LYP dipoles. **Original energies** gives the reference mean of 4.365 D. The minimum-energy conformer alone (rmsd29, 1.878 D) is 2.49 D below it. **Saved scenario** lowers the high-dipole conformer rmsd91 by 1 kcal/mol, which is a typical DFT error, and the mean rises to 6.744 D.
 
 ## Run from source
 
@@ -37,9 +37,9 @@ python -m conformerlens examples/cnbpct_dlpno.csv --electronic --target rmsd91 -
 
 ## Screening many molecules
 
-With `--screen`, one CSV may hold many `molecule_id`/`state_id` groups. Each group is evaluated separately. The groups are ranked by the **single-conformer deviation**, |property of the minimum-energy conformer − Boltzmann mean|. `--tolerance X` flags groups above X and adds each group's critical energy error (see below), the smallest per-conformer energy error that can move its mean by X. The output folder holds `screen.csv`, `screen.json` and a static `screen.html`. All groups must report the same property in the same unit.
+With `--screen`, one CSV may hold many `molecule_id`/`state_id` groups. Each group is evaluated separately. By default the groups are ranked by the **single-conformer deviation**, |property of the minimum-energy conformer − Boltzmann mean|. `--tolerance X` flags groups whose deviation exceeds X and adds each group's critical energy error (see below), the smallest per-conformer energy error that can move its mean by X. `--rank-by critical` (with `--tolerance`) ranks by that critical energy error instead, most fragile first, with groups that are out of reach last; this was the better screen in the benchmark. The flag still refers to the deviation. The output folder holds `screen.csv`, `screen.json` and a static `screen.html`. All groups must report the same property in the same unit.
 
-The intended use is triage with cheap inputs: decide where a full ensemble or better relative energies are worth the cost. `examples/screen_demo.csv` holds 11 benchmark molecules with GFN2-xTB energies and B97-3c dipoles. At a 0.5 D tolerance the screen flags 6 groups. In the reference calculation (DLPNO-CCSD(T) energies, B3LYP dipoles), 7 of the 11 molecules exceed 0.5 D. All 6 flagged groups are among those 7. The one at-risk molecule the screen misses is omegapdb_1is0. In the 611-molecule benchmark this ranking separates at-risk molecules with ROC AUC 0.81. The critical energy error added by `--tolerance` does better (AUC 0.88), and none of the molecules it marks as out of reach was at risk (see [benchmark/RESULTS.md](../benchmark/RESULTS.md)). It is a heuristic, not a guarantee.
+The intended use is triage with cheap inputs: decide where a full ensemble or better relative energies are worth the cost. `examples/screen_demo.csv` holds 11 benchmark molecules with GFN2-xTB energies and B97-3c dipoles. At a 0.5 D tolerance the screen flags 6 groups. In the reference calculation (DLPNO-CCSD(T) energies, B3LYP dipoles), 7 of the 11 molecules exceed 0.5 D. All 6 flagged groups are among those 7. The one at-risk molecule the deviation misses is omegapdb_1is0, which it ranks last. With `--rank-by critical`, the 7 at-risk molecules take ranks 1 to 7, omegapdb_1is0 at rank 6. In the 611-molecule benchmark the deviation ranking separates at-risk molecules with ROC AUC 0.81 and the critical energy error with AUC 0.88, and none of the molecules marked as out of reach was at risk (see [benchmark/RESULTS.md](../benchmark/RESULTS.md)). Both are heuristics, not guarantees.
 
 ## Importing CREST and xtb results
 
@@ -99,17 +99,18 @@ A Gibbs-energy run assumes equilibrium at the supplied temperature, in the recor
 
 **Robustness to errors in all energies.** The options above move one conformer at a time. Two further options ask how robust the saved scenario is when every relative energy may be wrong at once. Property values stay fixed in both.
 
-- `--tolerance X` (in the property unit) gives the **critical energy error**: the smallest bound ε such that, if every conformer energy may be off by up to ε kcal/mol in either direction, some combination of errors moves the mean by X. This is an exact worst case, not a sample. The extreme mean is reached when the conformers whose value lies above the mean move one way and the rest the other, so scanning the conformers sorted by value finds it. A first-order estimate X / Σ|∂mean/∂E| is reported alongside. If X is larger than the distance from the mean to the largest or smallest value, no energy error can reach it and the result is empty.
+- `--tolerance X` (in the property unit) gives the **critical energy error**: the smallest bound ε such that, if every conformer energy may be off by up to ε kcal/mol in either direction, some combination of errors moves the mean by X. This is an exact worst case, not a sample. The extreme mean is reached when the conformers whose value lies above the mean move one way and the rest the other, so scanning the conformers sorted by value finds it. A first-order estimate X / Σ|∂mean/∂E| is reported alongside. If X is larger than the distance from the mean to the largest or smallest value, no energy error can reach it and the result is empty. Because each conformer energy may move by ε on its own, the gap between two conformers may change by up to 2ε. Compare 2ε, not ε, with published errors in relative energies.
 - `--energy-sd S` and `--gap-scale-sd G` run a Monte Carlo with correlated errors. Each draw multiplies every relative energy by one shared factor exp(G·z₀), which models a method that systematically stretches or compresses all gaps (G = 0.2 is roughly ±20%). It then adds independent noise S·zᵢ kcal/mol to each conformer. The report gives the 5th–95th percentiles of the mean, the probability that each conformer is the lowest, the probability that the minimum changes, and, with `--tolerance`, the probability that the mean moves by more than X. `--draws` and `--seed` apply. A shared scale factor alone never reorders conformers, so it moves the mean only through the weights.
 
 ## Outputs
 
 | File | Contents |
 |---|---|
-| `conformer_weights.csv` | Baseline and scenario relative energies and weights, property values, degeneracy, local derivative under the saved scenario, baseline mean after each omission. |
-| `scenario.json` | Input SHA-256, original CSV fields, property metadata, protocols, geometry hashes, parameters, summaries (mean, RMS, single-conformer deviation) and optional sampling results. |
+| `conformer_weights.csv` | Baseline and scenario relative energies and weights, property values, degeneracy, local derivative under the saved scenario, and baseline mean after each omission. With `--energy-sd` or `--gap-scale-sd`, also each conformer's probability of being the lowest under energy noise (`scenario_prob_lowest_under_energy_noise`). |
+| `scenario.json` | Input SHA-256, original CSV fields, property metadata, protocols, geometry hashes, parameters, summaries (mean, RMS, single-conformer deviation), and the optional results of `--sigma` (`uncertainty`), `--tolerance` (`error_budget`) and `--energy-sd`/`--gap-scale-sd` (`energy_uncertainty`). |
 | `report.html` | Standalone interactive report for the imported data. Target and shift are editable. A download button saves the current numerical preview separately. |
-| `screen.csv`, `screen.json`, `screen.html` | With `--screen`: one ranked row per group (mean, RMS, minimum-energy conformer, single-conformer deviation, flag, value range, largest weight, steepest slope and which conformer has it). |
+| `screen.csv`, `screen.json`, `screen.html` | With `--screen`: one ranked row per group. Columns: mean, RMS, minimum-energy conformer, single-conformer deviation, whether it exceeds the tolerance (`flagged`), the critical energy error (`critical_energy_error_kcal`, with `--tolerance`; empty when out of reach), value range, largest weight, and the steepest slope with the conformer that has it. |
+| `conformers.csv`, `geometries/`, `sources.txt` | From `conformerlens.crest`: the converted input table, one XYZ file per conformer, and the SHA-256 of every input file with any duplicate notices. |
 
 Each run writes to a **new** directory, so existing reports are preserved. Source CSV and MOL files are never modified.
 
@@ -121,4 +122,4 @@ Original code and synthetic data use the [MIT license](../LICENSE). Upstream geo
 
 ## Türkçe hızlı başlangıç
 
-ZIP'i bir klasöre çıkar ve `START_HERE.html` dosyasını tarayıcıda aç. Sürgü yalnızca seçtiğin konformerin enerjisini değiştirir; özellik değerleri sabit kalır. Minimum enerjili yapının değerini, ağırlıklı ortalamayı ve aralarındaki farkı okuyabilirsin. Çok sayıda molekülü taramak için `--screen` kullan. Kendi verin için aşağıdaki örnek CSV'lerden birini kopyalayıp aynı başlıklarla doldur.
+`START_HERE.html` dosyasını tarayıcıda aç. Sürgü yalnızca seçtiğin konformerin enerjisini değiştirir; özellik değerleri sabit kalır. Minimum enerjili yapının değerini, ağırlıklı ortalamayı ve aralarındaki farkı okuyabilirsin. Çok sayıda molekülü taramak için `--screen --tolerance 0.5 --rank-by critical` kullan. Kendi verin için `examples/` klasöründeki CSV dosyalarından birini kopyalayıp aynı başlıklarla doldur.

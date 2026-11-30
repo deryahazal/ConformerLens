@@ -67,6 +67,20 @@ class WorstCaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             critical_energy_error(PAIR, T, -1)
 
+    def test_conformers_far_above_the_minimum_keep_their_weight(self):
+        # a conformer 25 kcal/mol up has a relative weight near 1e-18; the scan must not drop it
+        rows = [Conformer("a", 0, 0.0), Conformer("b", 3, 1.0), Conformer("c", 25, 10.0)]
+        for eps in (8.0, 12.0, 16.0):
+            for got, want in zip(extreme_means(rows, T, eps), brute_force(rows, eps), strict=True):
+                self.assertAlmostEqual(got, want, places=10)
+
+    def test_tolerance_within_rounding_of_the_largest_shift(self):
+        rows = [Conformer("a", 0, 1.1), Conformer("b", 0.5, 3.3), Conformer("c", 1.0, 0.7)]
+        mean = evaluate(rows, T)["mean"]
+        reach = max(3.3 - mean, mean - 0.7)
+        res = critical_energy_error(rows, T, math.nextafter(reach, 0))  # must not raise
+        self.assertTrue(res["critical_energy_error_kcal"] is None or res["critical_energy_error_kcal"] > 0)
+
 
 class SamplingTests(unittest.TestCase):
     def test_no_noise_means_no_sampling(self):

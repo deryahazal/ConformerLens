@@ -69,8 +69,9 @@ def screen(rows, temperature):
         "mean": result["mean"],
         "rms": result["rms"],
         "minimum_ids": result["minimum_ids"],
-        "minimum_value": fsum(r.value for r in rows if r.key in result["minimum_ids"])
-        / len(result["minimum_ids"]),
+        # with tied minima, the value of the tied conformer furthest from the mean, as in the deviation
+        "minimum_value": max((r.value for r in rows if r.key in result["minimum_ids"]),
+                             key=lambda v: abs(v - result["mean"])),
         "single_conformer_deviation": result["single_conformer_deviation"],
         "value_range": max(values) - min(values),
         "largest_weight": max(result["weights"]),
@@ -94,22 +95,26 @@ def extreme_means(rows, temperature, eps):
     order = sorted(range(len(rows)), key=lambda i: rows[i].value)
     w = [exp(logs[i] - top) for i in order]
     wp = [wi * rows[i].value for wi, i in zip(w, order, strict=True)]
-    sw, sp = [0.0], [0.0]
-    for a, b in zip(w, wp, strict=True):
-        sw.append(sw[-1] + a)
-        sp.append(sp[-1] + b)
-    total_w, total_p = sw[-1], sp[-1]
+    n = len(rows)
+    # Prefix (positions < k) and suffix (positions >= k) sums are accumulated separately. Computing the
+    # suffix as total - prefix would lose the weights of conformers far above the minimum.
+    sw, sp = [0.0] * (n + 1), [0.0] * (n + 1)
+    tw, tp = [0.0] * (n + 1), [0.0] * (n + 1)
+    for k in range(n):
+        sw[k + 1], sp[k + 1] = sw[k] + w[k], sp[k] + wp[k]
+    for k in range(n - 1, -1, -1):
+        tw[k], tp[k] = tw[k + 1] + w[k], tp[k + 1] + wp[k]
     f = exp(-2 * eps / rt)  # relative factor between conformers moved down and up
-    base = total_p / total_w
+    base = fsum(wp) / fsum(w)
     high, low = base, base
-    for k in range(len(rows) + 1):
+    for k in range(n + 1):
         # highest: values above the threshold (positions k..n-1) move down; the rest is damped by f
-        den = f * sw[k] + (total_w - sw[k])
+        den = f * sw[k] + tw[k]
         if den > 0:
-            high = max(high, (f * sp[k] + (total_p - sp[k])) / den)
-        den = sw[k] + f * (total_w - sw[k])
+            high = max(high, (f * sp[k] + tp[k]) / den)
+        den = sw[k] + f * tw[k]
         if den > 0:
-            low = min(low, (sp[k] + f * (total_p - sp[k])) / den)
+            low = min(low, (sp[k] + f * tp[k]) / den)
     return low, high
 
 
@@ -138,6 +143,8 @@ def critical_energy_error(rows, temperature, tolerance):
     hi = 1.0
     while moved(hi) < tolerance:
         hi *= 2
+        if hi > 1e6:  # the tolerance lies within rounding of the largest possible shift
+            return result
     lo = 0.0
     for _ in range(60):
         mid = (lo + hi) / 2

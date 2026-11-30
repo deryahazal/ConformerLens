@@ -52,6 +52,7 @@
   "comparison_score": "single-conformer deviation from the same cheap inputs",
   "secondary_score": "critical energy error from GFN2 energies and xtb (GFN2) dipoles",
   "minimum_positives_for_H1": 15,
+  "minimum_out_of_reach_for_H2": 29,
   "success": {
    "H1": "primary score AUC, lower 95% bootstrap bound > 0.70",
    "H2": "share of at-risk molecules among out-of-reach molecules, one-sided 95% Clopper-Pearson upper bound <= 0.10",

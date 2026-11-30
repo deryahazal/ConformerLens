@@ -68,12 +68,13 @@ def run_single(args):
     write_outputs(args.out, rows, base, shifted, leave_one_out(rows, t), geoms, record)
     unit = prop["unit"]
     extra = ""
+    # the robustness results refer to the saved scenario (input energies plus --shift on the target)
     if budget:
         crit = budget["critical_energy_error_kcal"]
-        extra += (f" | energy error that can move the mean by {args.tolerance:g} {unit}: "
+        extra += (f" | scenario: energy error that can move the mean by {args.tolerance:g} {unit}: "
                   + (f"{crit:.3f} kcal/mol" if crit is not None else "none (out of reach)"))
     if ensemble:
-        extra += f" | 90% range under energy noise {ensemble['q05']:.3f}-{ensemble['q95']:.3f} {unit}"
+        extra += f" | scenario: 90% range under energy noise {ensemble['q05']:.3f} to {ensemble['q95']:.3f} {unit}"
     print(f"{record['weight_model']} | mean {prop['name']}: {base['mean']:.3f} -> "
           f"{shifted['mean']:.3f} {unit} | single-conformer deviation {base['single_conformer_deviation']:.3f} {unit}"
           f"{extra} | {args.out / 'report.html'}")
@@ -84,6 +85,8 @@ def run_screen(args):
         raise ValueError("--target, --shift, --sigma, --energy-sd and --gap-scale-sd apply to a single group, "
                          "not to --screen.")
     check_tolerance(args.tolerance)
+    if args.rank_by == "critical" and args.tolerance is None:
+        raise ValueError("--rank-by critical needs --tolerance.")
     groups, digest = read_groups(args.csv)
     check_opt_in({g["metadata"]["energy_kind"] for g in groups}, args.electronic)
     props = {(g["metadata"]["property_name"], g["metadata"]["property_unit"]) for g in groups}
@@ -105,17 +108,30 @@ def run_screen(args):
                  temperature_K=meta["temperature_K"],
                  flagged=None if args.tolerance is None else s["single_conformer_deviation"] > args.tolerance)
         results.append(s)
-    results.sort(key=lambda s: -s["single_conformer_deviation"])
+    if args.rank_by == "critical":
+        # most fragile first: smallest critical energy error; out of reach last
+        results.sort(key=lambda s: (s["critical_energy_error_kcal"] is None,
+                                    s["critical_energy_error_kcal"] or 0.0, -s["single_conformer_deviation"]))
+        ranking = "ascending critical energy error (most fragile first; out of reach last)"
+    else:
+        results.sort(key=lambda s: -s["single_conformer_deviation"])
+        ranking = "descending |single minimum-energy conformer - Boltzmann mean|"
     name, unit = props.pop()
     record = {"version": __version__, "input_file": args.csv.name, "input_sha256": digest,
               "property": {"name": name, "unit": unit}, "tolerance": args.tolerance,
-              "ranking": "descending |single minimum-energy conformer - Boltzmann mean|", "groups": results}
+              "rank_by": args.rank_by, "ranking": ranking, "groups": results}
     write_screen(args.out, record)
     flagged = sum(bool(s["flagged"]) for s in results)
+    top = results[0]
+    first = (f"most fragile {top['molecule_id']} (critical energy error "
+             + (f"{top['critical_energy_error_kcal']:.3f} kcal/mol)" if top["critical_energy_error_kcal"] is not None
+                else "out of reach)")
+             if args.rank_by == "critical" else
+             f"largest single-conformer deviation {top['single_conformer_deviation']:.3f} {unit} ({top['molecule_id']})")
     print(f"Screened {len(results)} group(s) | "
-          + (f"{flagged} above {args.tolerance:g} {unit} | " if args.tolerance is not None else "")
-          + f"largest single-conformer deviation {results[0]['single_conformer_deviation']:.3f} {unit} "
-          f"({results[0]['molecule_id']}) | {args.out / 'screen.html'}")
+          + (f"{flagged} with single-conformer deviation above {args.tolerance:g} {unit} | "
+             if args.tolerance is not None else "")
+          + f"{first} | {args.out / 'screen.html'}")
 
 
 def main(argv=None):
@@ -137,13 +153,19 @@ def main(argv=None):
                         help="Log-SD of one factor that rescales all relative energies together (Monte Carlo), "
                              "e.g. 0.2 for gaps systematically off by about 20%%.")
     parser.add_argument("--screen", action="store_true",
-                        help="Rank every molecule_id/state_id group by its single-conformer deviation.")
+                        help="Rank every molecule_id/state_id group (see --rank-by).")
+    parser.add_argument("--rank-by", choices=["deviation", "critical"], default="deviation",
+                        help="With --screen: rank by the single-conformer deviation (default) or by the critical "
+                             "energy error, most fragile first (needs --tolerance; the better screen in the "
+                             "benchmark).")
     parser.add_argument("--tolerance", type=float, metavar="VALUE",
                         help="Largest acceptable change of the mean, in the property unit. Reports the smallest "
                              "per-conformer energy error that can cause it; with --screen, also flags groups.")
     parser.add_argument("--version", action="version", version=__version__)
     args = parser.parse_args(argv)
     try:
+        if args.rank_by != "deviation" and not args.screen:
+            raise ValueError("--rank-by applies to --screen only.")
         (run_screen if args.screen else run_single)(args)
     except (ValueError, OSError, OverflowError) as exc:
         print(f"ConformerLens: {exc}", file=sys.stderr)

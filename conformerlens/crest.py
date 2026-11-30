@@ -151,24 +151,33 @@ def duplicate_clusters(structures, energy_unit):
             flat[i] = sorted(ordered[i])
         return ordered[i]
 
-    same, pattern = [], []
-    for n, i in enumerate(order):
-        probe = handedness_probe(structures[i]["atoms"])
-        for j in order[n + 1:]:
-            if (structures[j]["energy"] - structures[i]["energy"]) * scale > DUP_ENERGY_KCAL:
-                break
-            close = max(abs(a - b) for a, b in zip(dist(i), dist(j), strict=True)) <= DUP_DISTANCE
-            mirrored = probe is not None and \
-                (_volume(structures[i]["atoms"], probe) > 0) != (_volume(structures[j]["atoms"], probe) > 0)
-            if close and not mirrored:
-                same.append((i, j))
-            elif max(abs(a - b) for a, b in zip(flat[i], flat[j], strict=True)) <= PATTERN_DISTANCE:
-                pattern.append((i, j))
+    def within_energy(i, j):
+        return abs(structures[j]["energy"] - structures[i]["energy"]) * scale <= DUP_ENERGY_KCAL
+
+    def is_duplicate(rep, j):
+        if max(abs(a - b) for a, b in zip(dist(rep), dist(j), strict=True)) > DUP_DISTANCE:
+            return False
+        probe = probes[rep]
+        return probe is None or \
+            (_volume(structures[rep]["atoms"], probe) > 0) == (_volume(structures[j]["atoms"], probe) > 0)
+
+    # Every member must match its group's lowest-energy representative directly; no chaining through
+    # intermediate structures, so dropping members never removes a structure unlike the one that is kept.
+    reps, members, probes = [], {}, {}
+    for j in order:
+        home = next((i for i in reversed(reps) if within_energy(i, j) and is_duplicate(i, j)), None)
+        if home is None:
+            reps.append(j)
+            members[j] = [j]
+            probes[j] = handedness_probe(structures[j]["atoms"])
+        else:
+            members[home].append(j)
+    duplicates = [members[r] for r in reps if len(members[r]) > 1]
+    # "same pattern" is reported between kept representatives only
+    pattern = [(i, j) for n, i in enumerate(reps) for j in reps[n + 1:]
+               if within_energy(i, j) and dist(i) is not None and dist(j) is not None
+               and max(abs(a - b) for a, b in zip(flat[i], flat[j], strict=True)) <= PATTERN_DISTANCE]
     by_energy = {i: k for k, i in enumerate(order)}
-    duplicates = [sorted(g, key=by_energy.get) for g in _groups(same, len(structures))]
-    in_dup = {i: g[0] for g in duplicates for i in g}
-    # report "same pattern" between duplicate groups only once, through each group's kept member
-    pattern = {(in_dup.get(i, i), in_dup.get(j, j)) for i, j in pattern} - {(i, i) for i in range(len(structures))}
     same_pattern = [sorted(g, key=by_energy.get) for g in _groups(pattern, len(structures))]
     return duplicates, same_pattern
 
@@ -219,7 +228,23 @@ def read_xtb_dipole(path):
     return number(full[4], f"dipole in {Path(path).name}"), version
 
 
+def check_arguments(args):
+    """Reject impossible option combinations before any file is read."""
+    dipole = "dipole" in args.property_name.lower() or args.property_unit.lower() in {"d", "debye"}
+    if dipole and args.charge != 0:
+        raise ValueError("--charge must be 0 for dipole magnitudes, which depend on the coordinate origin for ions.")
+    if args.multiplicity < 1:
+        raise ValueError("--multiplicity must be 1 or larger.")
+    if not (math.isfinite(args.temperature) and 0.01 <= args.temperature <= 100000):
+        raise ValueError("--temperature must be between 0.01 and 100000 K.")
+    if args.energy_kind == "gibbs" and not args.standard_state:
+        raise ValueError("Gibbs energies need --standard-state (for example '1 M' or '1 bar').")
+    if args.properties and not args.property_protocol:
+        raise ValueError("--property-protocol is required with --properties.")
+
+
 def convert(args):
+    check_arguments(args)
     structures, digests = read_ensemble(expand(args.structures), args.energy_unit)
     ids = conformer_ids(len(structures))
     origins = [s["origin"] for s in structures]

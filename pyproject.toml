@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "conformerlens"
+version = "0.2.0"
+description = "Explore how conformer selection and relative energies change a Boltzmann-averaged molecular property"
+requires-python = ">=3.10"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "Derya Hazal Yıldırım"}]
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/deryahazal/ConformerLens"
+Documentation = "https://github.com/deryahazal/ConformerLens/blob/main/docs/USAGE.md"
+Changelog = "https://github.com/deryahazal/ConformerLens/blob/main/CHANGELOG.md"
+
+[project.scripts]
+conformerlens = "conformerlens.__main__:main"
+conformerlens-crest = "conformerlens.crest:main"
+
+[tool.setuptools]
+packages = ["conformerlens"]
+
+[tool.setuptools.package-data]
+conformerlens = ["report.html"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+# Correctness-focused: pyflakes, syntax/statement errors, bugbear.
+select = ["E4", "E7", "E9", "F", "B"]

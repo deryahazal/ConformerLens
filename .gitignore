@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+# command-line outputs written next to the sources
+analysis*/
+screen*/
+!examples/screen_demo.csv
+# upstream benchmark checkout (~220 MB), fetched as described in benchmark/RESULTS.md
+benchmark/data/
+.ruff_cache/

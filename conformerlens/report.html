@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ConformerLens · Sensitivity report</title>
+<style>
+:root{color-scheme:light;--ink:#182d36;--dark:#145958;--line:#cbdcd9;--muted:#4a6065}
+*{box-sizing:border-box}body{margin:0;background:#f1f5f3;color:var(--ink);font:16px/1.55 Inter,"Segoe UI",Arial,sans-serif}main{max-width:1000px;padding:34px clamp(16px,5vw,54px) 60px;margin:auto;background:#fff;min-height:100vh}h1{font-size:clamp(34px,7vw,58px);letter-spacing:-.06em;line-height:1.05;margin:0 0 10px}h2{font-size:23px;letter-spacing:-.035em;margin:26px 0 10px}p{margin:7px 0}label{display:block;font-weight:600}.controls,.geometry{display:grid;grid-template-columns:1fr 1fr;gap:16px}.controls{background:#eef5f2;border:1px solid var(--line);padding:18px;border-radius:8px}select,input{width:100%;accent-color:var(--dark);font:inherit}select,button{padding:6px 9px;border:1px solid #8daaa7;border-radius:5px;background:white;color:var(--ink)}button{cursor:pointer;font:inherit;font-size:14px;margin:4px 5px 0 0}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #07887c}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}.metrics div,figure{border:1px solid var(--line);padding:12px;border-radius:6px;margin:0}.metrics strong{display:block;font-size:clamp(18px,3.4vw,28px);line-height:1.3;overflow-wrap:anywhere}.sub,small{color:var(--muted);font-size:.89rem}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;text-align:left;font-variant-numeric:tabular-nums}td,th{border-bottom:1px solid var(--line);padding:9px 8px;vertical-align:top}th{background:#edf3f1}td{white-space:nowrap}.bar{display:inline-block;height:7px;background:#43867d;vertical-align:middle;margin-right:6px}.geom{width:100%;height:220px;display:block}figcaption{font-size:14px;font-weight:bold}.note{border-left:3px solid #ae5936;padding:6px 12px;background:#fff6ee}output{font-variant-numeric:tabular-nums}details{margin-top:20px}summary{cursor:pointer;font-weight:600}pre{padding:10px;white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f7f6}code{font-size:.93em}canvas{max-width:100%}[hidden]{display:none!important}@media(max-width:620px){.controls,.geometry{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}.metrics div:last-child{grid-column:1/-1}}@media print{body,main{background:white;padding:0}.controls button,input[type=range],#save{display:none}h2{break-after:avoid}.geometry,.metrics{break-inside:avoid}}
+</style></head><body><main>
+<h1>ConformerLens</h1><p id="context"></p><p id="model" class="note"></p><noscript>Open this report in a browser with JavaScript enabled for the controls. The accompanying CSV and JSON contain the numerical results.</noscript>
+<h2>Shift one conformer’s energy</h2><div class="controls"><div><label for="target">Target conformer</label><select id="target"></select></div><div><label for="shift">Offset from input energies · <output for="shift" id="offset"></output> kcal/mol</label><input type="range" id="shift" step="any"><button id="zero">Original energies</button><button id="loaded">Saved scenario</button></div></div>
+<div class="metrics" aria-live="polite"><div><small id="meanLabel">Boltzmann mean</small><strong id="mean"></strong></div><div><small>Change from input mean</small><strong id="change"></strong></div><div><small>Minimum-energy conformer(s)</small><strong id="minimum"></strong></div></div><p id="versus"></p>
+<h2>Conformer contributions</h2><div class="scroll"><table><thead><tr><th>Conformer</th><th>Relative energy<br>kcal/mol</th><th id="propHead">Property</th><th>Input weight</th><th>Preview weight</th><th id="omitHead">Input mean if omitted</th></tr></thead><tbody id="results"></tbody></table></div><p id="dominant" class="sub"></p>
+<section id="geometry" hidden><h2>Compare geometries</h2><div class="geometry"><figure><figcaption id="captionA"></figcaption><canvas id="geomA" class="geom"></canvas></figure><figure><figcaption id="captionB"></figcaption><canvas id="geomB" class="geom"></canvas></figure></div><label for="angle">Rotate both source geometries</label><input type="range" id="angle" min="-180" max="180" value="15"><p class="sub">Atom coordinates come from the supplied MOL or XYZ files. Bonds come from the MOL bond table; for XYZ files they are inferred from interatomic distances, for display only. Each structure is centered separately. Red denotes O, blue N and brown Br.</p></section>
+<section id="unc" hidden><h2>Saved uncertainty scenario</h2><p id="uncbody"></p><p class="sub">This interval belongs to the saved command-line run. The offset slider changes the deterministic preview above.</p></section>
+<section id="robust" hidden><h2>Robustness to errors in all energies</h2><p id="budgetbody"></p><p id="noisebody"></p><div class="scroll" id="lowwrap" hidden><table><thead><tr><th>Conformer</th><th>Probability of being lowest under energy noise</th></tr></thead><tbody id="lowest"></tbody></table></div><p class="sub">These results belong to the saved command-line run and refer to its scenario energies. Property values are held fixed.</p></section>
+<h2>Reproduce this result</h2><p>The CSV and JSON generated by the command contain the saved scenario. Download the current preview to keep its target, offset and weights.</p><button id="save">Download preview JSON</button><details><summary>Input and calculation settings</summary><pre id="meta"></pre></details></main>
+<script type="application/json" id="payload">__DATA__</script>
+<script>
+"use strict";
+const data=JSON.parse(document.getElementById("payload").textContent);
+const {rows,base,omitted,run,geometries}=data, byId=id=>document.getElementById(id);
+const P=run.property,U=" "+P.unit,T=run.metadata.temperature_K,rt=.00198720425864083*T,select=byId("target"),shift=byId("shift");
+const format=(x,n=3)=>x.toFixed(n),signed=x=>(x>0?"+":"")+format(x);
+const txt=(id,s)=>{byId(id).textContent=s};
+let preview;
+function calculate(target,off){
+ const es=rows.map(r=>r.energy+(r.key===target?off:0));
+ const min=Math.min(...es),relative=es.map(e=>e-min),logs=rows.map((r,i)=>Math.log(r.degeneracy)-relative[i]/rt);
+ const top=Math.max(...logs),nums=logs.map(a=>Math.exp(a-top)),den=nums.reduce((a,b)=>a+b,0);
+ const weights=nums.map(a=>a/den),mean=weights.reduce((s,w,i)=>s+w*rows[i].value,0),rms=Math.sqrt(weights.reduce((s,w,i)=>s+w*rows[i].value**2,0));
+ return {target,shift_kcal:off,relative_kcal:relative,weights,mean,rms,
+ minimum_ids:rows.filter((_,i)=>relative[i]<=1e-10).map(r=>r.key),
+ dominant_ids:rows.filter((_,i)=>top-logs[i]<=1e-10).map(r=>r.key)};
+}
+function draw(canvas,geo){
+ const width=Math.max(180,canvas.getBoundingClientRect().width),h=220,k=window.devicePixelRatio||1;
+ canvas.width=Math.round(width*k);canvas.height=h*k;const c=canvas.getContext("2d");c.scale(k,k);
+ if(!geo){c.fillStyle="#4a6065";c.fillText("No geometry supplied",10,28);return}
+ const atoms=geo.atoms,center=[1,2,3].map(i=>atoms.reduce((s,a)=>s+a[i],0)/atoms.length),a=Number(byId("angle").value)*Math.PI/180;
+ const pts=atoms.map(([sym,x,y,z])=>{x-=center[0];y-=center[1];z-=center[2];const xx=x*Math.cos(a)+z*Math.sin(a),zz=-x*Math.sin(a)+z*Math.cos(a);return [sym,xx,y*.94-zz*.342,y*.342+zz*.94]});
+ const radius=Math.max(1,...pts.map(p=>Math.hypot(p[1],p[2],p[3]))),scale=(Math.min(width,h)*.45)/radius;
+ const X=i=>width/2+pts[i][1]*scale,Y=i=>h/2-pts[i][2]*scale;
+ c.strokeStyle="#91a29f";c.lineWidth=1.6;
+ for(const [i,j,order] of geo.bonds){const dx=X(j)-X(i),dy=Y(j)-Y(i),len=Math.hypot(dx,dy)||1;
+ const offsets=order===2?[-1.4,1.4]:order===3?[-2,0,2]:[0];for(const t of offsets){const sx=-t*dy/len,sy=t*dx/len;c.beginPath();c.moveTo(X(i)+sx,Y(i)+sy);c.lineTo(X(j)+sx,Y(j)+sy);c.stroke()}}
+ const colors={C:"#354951",H:"#c8d2d1",O:"#ba463b",N:"#386d9f",Br:"#94472e",S:"#a9801b",Cl:"#398454"};
+ pts.map((p,i)=>i).sort((i,j)=>pts[i][3]-pts[j][3]).forEach(i=>{const sym=pts[i][0];c.fillStyle=colors[sym]||"#735688";c.beginPath();c.arc(X(i),Y(i),sym==="H"?2.4:4.7,0,2*Math.PI);c.fill()});
+}
+function drawPair(){if(byId("geometry").hidden)return;
+ // Compare the target with the lowest-energy other conformer in the current preview.
+ const t=select.value,order=rows.map((r,i)=>i).filter(i=>rows[i].key!==t&&geometries[rows[i].key]).sort((i,j)=>preview.relative_kcal[i]-preview.relative_kcal[j]);
+ const other=order.length?rows[order[0]]:null,isMin=other&&preview.minimum_ids.includes(other.key);
+ txt("captionA",other?other.key+(isMin?" (minimum energy)":" (lowest-energy other)"):"Comparison");txt("captionB",t+" (target)");
+ draw(byId("geomA"),other?geometries[other.key]:null);draw(byId("geomB"),geometries[t]);
+}
+function update(){
+ preview=calculate(select.value,Number(shift.value));txt("offset",signed(preview.shift_kcal));txt("mean",format(preview.mean)+U);
+ txt("change",signed(preview.mean-base.mean)+U);txt("minimum",preview.minimum_ids.join(", "));
+ const singles=rows.filter(r=>preview.minimum_ids.includes(r.key)).map(r=>r.key+" = "+format(r.value)+U+" (single minus mean "+signed(r.value-preview.mean)+U+")");
+ if(P.is_dipole)singles.push("root-mean-square √⟨μ²⟩ = "+format(preview.rms)+U);
+ txt("versus",singles.join(" · "));txt("dominant","Highest population: "+preview.dominant_ids.join(", ")+". Weights are conditional on the supplied conformer set.");
+ const table=byId("results");table.replaceChildren();rows.forEach((r,i)=>{const tr=document.createElement("tr");
+ [r.key,format(preview.relative_kcal[i],4),format(r.value),format(100*base.weights[i],2)+"%",format(100*preview.weights[i],2)+"%",omitted[i]===null?"—":format(omitted[i])].forEach((v,j)=>{const td=document.createElement("td");if(j===4){const bar=document.createElement("span");bar.className="bar";bar.style.width=75*preview.weights[i]+"px";td.append(bar)}td.append(document.createTextNode(v));tr.append(td)});table.append(tr)});drawPair()
+}
+for(const r of rows){const op=document.createElement("option");op.value=r.key;op.textContent=r.key;select.append(op)}
+const limit=Math.max(2,Math.ceil(Math.abs(run.shift_kcal)));shift.min=-limit;shift.max=limit;shift.value=run.shift_kcal;select.value=run.target;
+if(rows.length===1){shift.disabled=true}
+txt("context",run.metadata.molecule_id+" · "+run.metadata.energy_protocol+" · "+rows.length+" conformer(s) · "+T+" K · "+run.metadata.environment+" · input mean "+format(base.mean)+U);
+txt("meanLabel","Boltzmann mean "+P.name);txt("propHead",P.name+" · "+P.unit);txt("omitHead","Input mean if omitted · "+P.unit);
+txt("model",run.weight_model==="electronic-energy proxy"?"Electronic-energy proxy. Thermal and entropic corrections are absent. The displayed weights are a sensitivity scenario.":"Gibbs-energy weights assume equilibrium at the recorded temperature and compatible standard states.");
+txt("meta",JSON.stringify({metadata:run.metadata,source_rows:run.input_rows,input_sha256:run.input_sha256,version:run.version},null,2));
+byId("geometry").hidden=!Object.keys(geometries).length;const u=run.uncertainty;
+if(u){byId("unc").hidden=false;txt("uncbody","Target "+run.target+" at offset "+signed(run.shift_kcal)+" kcal/mol, Gaussian SD "+run.sigma_kcal+" kcal/mol. Mean "+P.name+" 5th–95th percentiles: "+format(u.q05)+"–"+format(u.q95)+U+". Probability target is strictly lowest: "+format(100*u.prob_target_strictly_lowest,1)+"%. "+u.draws+" draws, seed "+run.seed+".")}
+const B=run.error_budget,N=run.energy_uncertainty;byId("robust").hidden=!(B||N);
+if(B){txt("budgetbody",B.critical_energy_error_kcal===null?"No combination of energy errors can move the mean by "+B.tolerance+U+": every value lies closer than that to the mean.":"If every conformer energy may be off by up to "+format(B.critical_energy_error_kcal)+" kcal/mol in either direction, some combination of errors moves the mean "+(B.direction==="up"?"up":"down")+" by the tolerance of "+B.tolerance+U+"."+(B.first_order_estimate_kcal===null?"":" First-order estimate: "+format(B.first_order_estimate_kcal)+" kcal/mol."))}
+if(N){txt("noisebody","Monte Carlo with independent errors (SD "+N.energy_sd_kcal+" kcal/mol) on every energy and one shared gap scale factor (log-SD "+N.gap_scale_sd+"): mean "+P.name+" 5th–95th percentiles "+format(N.q05)+"–"+format(N.q95)+U+"; probability that another conformer becomes the lowest "+format(100*N.prob_minimum_changes,1)+"%"+(N.prob_exceeds_tolerance===null?"":"; probability that the mean moves by more than the tolerance "+format(100*N.prob_exceeds_tolerance,1)+"%")+". "+N.draws+" draws, seed "+N.seed+".");
+ const top=Object.entries(N.prob_lowest).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,8),tb=byId("lowest");byId("lowwrap").hidden=!top.length;
+ for(const [k,p] of top){const tr=document.createElement("tr");for(const v of [k,format(100*p,1)+"%"]){const td=document.createElement("td");td.textContent=v;tr.append(td)}tb.append(tr)}}
+select.addEventListener("change",()=>{shift.value=0;update()});shift.addEventListener("input",update);byId("angle").addEventListener("input",drawPair);
+byId("zero").addEventListener("click",()=>{shift.value=0;update()});byId("loaded").addEventListener("click",()=>{select.value=run.target;shift.value=run.shift_kcal;update()});
+byId("save").addEventListener("click",()=>{const blob=new Blob([JSON.stringify({version:run.version,input_sha256:run.input_sha256,weight_model:run.weight_model,temperature_K:T,conformer_ids:rows.map(r=>r.key),...preview},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="conformerlens-preview.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+window.addEventListener("resize",drawPair);update();
+</script></body></html>

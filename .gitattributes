@@ -1,0 +1,3 @@
+# Keep inputs byte-identical on every platform so the recorded SHA-256 hashes reproduce.
+* text=auto eol=lf
+*.png binary

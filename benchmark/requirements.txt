@@ -1,0 +1,7 @@
+# Only for the benchmark analysis; the conformerlens package itself has no dependencies.
+numpy
+pandas
+scipy
+scikit-learn
+matplotlib
+rdkit

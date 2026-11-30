@@ -1,0 +1,31 @@
+1. B3LYP mapping vs independent Gasteiger dipole from each geometry file
+   molecules (>=4 conformers, B3LYP range >= 1 D): 284
+   median within-molecule Spearman: mapped 0.679  vs shuffled 0.000
+   mapped order is the best of all cyclic shifts in 186/284 molecules
+2. Per-conformer agreement with B3LYP dipoles (neutral molecules)
+   pbe     n= 6139 median|diff| 0.129 D  p99 0.480 D  >1 D:   0  median within-molecule Spearman 1.000
+   wb97x   n= 6099 median|diff| 0.060 D  p99 0.344 D  >1 D:   0  median within-molecule Spearman 1.000
+   b973c   n= 6129 median|diff| 0.073 D  p99 0.351 D  >1 D:   0  median within-molecule Spearman 1.000
+   pbeh3c  n= 4221 median|diff| 0.107 D  p99 0.457 D  >1 D:   0  median within-molecule Spearman 0.988
+   mp2     n= 4041 median|diff| 0.315 D  p99 1.126 D  >1 D:  75  median within-molecule Spearman 0.988
+   dlpno   n= 3631 median|diff| 0.164 D  p99 1.075 D  >1 D:  46  median within-molecule Spearman 0.988
+3. Energy columns: median within-molecule Spearman of stability vs DLPNO (must be > 0)
+   E_mp2        +0.952  (n molecules 679)
+   E_wb97       +0.915  (n molecules 690)
+   E_b973c      +0.903  (n molecules 690)
+   E_pbe        +0.891  (n molecules 691)
+   E_pbeSVP     +0.855  (n molecules 691)
+   E_pbeh3c     +0.879  (n molecules 691)
+   E_b3lypTZ    +0.915  (n molecules 691)
+   E_b3lypSVP   +0.879  (n molecules 691)
+   E_gfn0       +0.527  (n molecules 691)
+   E_gfn1       +0.697  (n molecules 691)
+   E_gfn2       +0.717  (n molecules 691)
+   E_pm7E       +0.139  (n molecules 691)
+   E_pm7HOF     +0.333  (n molecules 691)
+   E_mmff       +0.467  (n molecules 691)
+   E_uff        +0.321  (n molecules 691)
+   E_gaff       +0.479  (n molecules 691)
+   E_ani1x      +0.654  (n molecules 311)
+   E_ani1cc     +0.713  (n molecules 311)
+   E_ani2       +0.685  (n molecules 633)

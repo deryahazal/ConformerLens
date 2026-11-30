@@ -1,0 +1,14 @@
+{
+ "file": "components-pub.sdf.gz",
+ "url": "https://files.wwpdb.org/pub/pdb/data/monomers/components-pub.sdf.gz",
+ "retrieved": "2026-11-26",
+ "sha256": "b05718b62c5b988e34e1d79e8ccb2de60a4d486796af5da4bf404fb68562e82b",
+ "rdkit": "2026.03.1",
+ "counts": {
+  "read": 51736,
+  "parsed": 51736,
+  "passed_filters": 15106,
+  "in_benchmark": 118,
+  "eligible_unique": 14931
+ }
+}

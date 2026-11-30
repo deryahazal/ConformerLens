@@ -1,0 +1,8 @@
+b3lyp: 708 molecules mapped, 0 skipped (count mismatch)
+pbe: 708 molecules mapped, 0 skipped (count mismatch)
+wb97x: 704 molecules mapped, 4 skipped (count mismatch)
+b973c: 706 molecules mapped, 2 skipped (count mismatch)
+pbeh3c: 514 molecules mapped, 1 skipped (count mismatch)
+mp2: 496 molecules mapped, 1 skipped (count mismatch)
+dlpno: 450 molecules mapped, 10 skipped (count mismatch)
+6995 conformers written; energies stored with sign so that larger = more stable

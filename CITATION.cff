@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use ConformerLens, please cite it as below."
+title: "ConformerLens: sensitivity of Boltzmann-averaged molecular properties to conformer selection"
+type: software
+# Once the repository is archived (for example on Zenodo), add its DOI here.
+authors:
+  - family-names: "Yıldırım"
+    given-names: "Derya Hazal"
+repository-code: "https://github.com/deryahazal/ConformerLens"
+version: 0.2.0
+license: MIT
+keywords:
+  - conformers
+  - Boltzmann weighting
+  - dipole moment
+  - computational chemistry
+  - sensitivity analysis
+references:
+  - type: article
+    title: "Assessing conformer energies using electronic structure and machine learning methods"
+    authors:
+      - family-names: Folmsbee
+        given-names: Dakota
+      - family-names: Hutchison
+        given-names: Geoffrey
+    journal: "International Journal of Quantum Chemistry"
+    doi: 10.1002/qua.26381
+    year: 2021

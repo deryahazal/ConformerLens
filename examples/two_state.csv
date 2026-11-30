@@ -1,0 +1,3 @@
+molecule_id,state_id,conformer_id,charge,multiplicity,energy,energy_unit,energy_kind,temperature_K,energy_protocol,environment,standard_state,property_name,property_value,property_unit,property_protocol,degeneracy,geometry_file,source
+synthetic_demo,neutral_ground,A,0,1,0,kcal/mol,gibbs,298.15,synthetic_G_298.15,model gas,1 bar,dipole magnitude,1.5,D,fixed_scalar,1,,Analytic two-state example
+synthetic_demo,neutral_ground,B,0,1,0.3,kcal/mol,gibbs,298.15,synthetic_G_298.15,model gas,1 bar,dipole magnitude,4.5,D,fixed_scalar,1,,Analytic two-state example

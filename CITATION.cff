@@ -7,8 +7,18 @@ authors:
   - family-names: "Yıldırım"
     given-names: "Derya Hazal"
 repository-code: "https://github.com/deryahazal/ConformerLens"
-version: 0.2.0
+version: 0.3.0
+date-released: 2026-11-30
 license: MIT
+abstract: >-
+  ConformerLens measures how much a Boltzmann-averaged molecular property, such as
+  a dipole moment, depends on the conformers and relative energies behind it. It
+  compares the single lowest-energy conformer with the ensemble average, computes the
+  smallest error in all conformer energies that can move the average by a chosen
+  tolerance, propagates correlated energy errors, ranks many molecules by risk, and
+  imports CREST and xtb results. The repository includes an error-budget analysis of
+  611 molecules from a public conformer benchmark and a draft pre-registered
+  validation.
 keywords:
   - conformers
   - Boltzmann weighting

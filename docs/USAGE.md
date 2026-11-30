@@ -115,7 +115,7 @@ Each run writes to a **new** directory, so existing reports are preserved. Sourc
 
 ## Status and licensing
 
-Version 0.2.0 adds general scalar properties, the `--screen` mode, the RMS dipole and the complete ten-conformer CNBPCT example. The release includes analytical and regression checks, ten published geometries, a synthetic case and a screening demo. The development version adds a CREST/xtb importer and XYZ geometries (see `CHANGELOG.md`). Still future work: external validation against experimental equilibria, an independent GoodVibes comparison, reading property values from more program outputs (ORCA, Gaussian), and recognizing permuted copies of the same conformer, which needs alignment with atom permutations. The bundled demo needs no network connection.
+Version 0.3.0 adds the CREST/xtb importer, XYZ geometries, the critical energy error, correlated energy sampling and a plain academic report layout; version 0.2.0 added general scalar properties, the `--screen` mode and the RMS dipole (see `CHANGELOG.md`). The release includes analytical, regression, browser and real-output tests, ten published geometries, a synthetic case and a screening demo. Still future work: external validation against experimental equilibria, an independent GoodVibes comparison, reading property values from more program outputs (ORCA, Gaussian), and recognizing permuted copies of the same conformer, which needs alignment with atom permutations. The bundled demo needs no network connection.
 
 Original code and synthetic data use the [MIT license](../LICENSE). Upstream geometry and energy data keep the [benchmark license](../examples/UPSTREAM-LICENSE.txt).
 

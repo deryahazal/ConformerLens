@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-30
+
 ### Changed
 - Report and screen pages use a plain academic layout: serif type, rule-only tables, no coloured panels or grey captions, and no em or en dashes. The screen marks groups above the tolerance in an explicit column.
 - The README is now a short overview; the full reference moved to `docs/USAGE.md`.
@@ -32,7 +34,7 @@ All notable changes to this project are documented here. The format follows
 ### Fixed
 - Benchmark: recall values now count ties at the cut-off proportionally. With the default numpy sort, the order of equal scores changed between numpy 2.4 and 2.5, which moved the recall of the integer-valued "conformers within 1 kcal/mol" score (now 5%, 11% and 16% instead of 6%, 12% and 19%). No other published number changed.
 
-## [0.2.0] — 2026-11-26
+## [0.2.0] - 2026-11-26
 
 ### Added
 - Any scalar property via `property_name`, `property_value`, `property_unit` and `property_protocol`. Charged species are allowed for properties other than dipole magnitudes.
@@ -48,7 +50,7 @@ All notable changes to this project are documented here. The format follows
 ### Deprecated
 - The `dipole_D` and `dipole_protocol` columns. They are still read as a dipole magnitude in debye.
 
-## [0.1.0] — 2026-11-19
+## [0.1.0] - 2026-11-19
 
 ### Added
 - First release: Boltzmann weights and the mean dipole magnitude for one conformer group, a single-conformer energy shift, a Gaussian uncertainty on one energy gap, leave-one-out means, and a standalone HTML report.

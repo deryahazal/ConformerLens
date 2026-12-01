@@ -9,6 +9,11 @@ prepared for that release.
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-01
+
+### Changed
+- README: a short Context section on the research that led to the tool.
+
 ## [0.3.1] - 2026-12-01
 
 ### Changed

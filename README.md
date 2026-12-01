@@ -8,6 +8,14 @@ ConformerLens shows how much a computed molecular property depends on the confor
 
 ![Averaging with approximate energies vs. picking one conformer](benchmark/results/figures/fig1_method_ladder.png)
 
+## Context
+
+In computational materials research a molecule is often represented by a single
+optimised geometry, although rotating one bond can make polar groups reinforce or
+partly cancel each other. Working with flexible side chains and donor-acceptor
+structures, I wanted to know how far that one choice decides what is concluded about
+the molecule. ConformerLens makes the choice visible and measures its effect.
+
 ## What the benchmark shows
 
 Dipole moments of 611 molecules from a public conformer benchmark, against a reference of DLPNO-CCSD(T) energies and B3LYP dipoles ([full analysis](benchmark/RESULTS.md)):

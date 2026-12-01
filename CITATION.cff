@@ -2,11 +2,18 @@ cff-version: 1.2.0
 message: "If you use ConformerLens, please cite it as below."
 title: "ConformerLens: sensitivity of Boltzmann-averaged molecular properties to conformer selection"
 type: software
-# Once the repository is archived (for example on Zenodo), add its DOI here.
 authors:
   - family-names: "Yıldırım"
     given-names: "Derya Hazal"
 repository-code: "https://github.com/deryahazal/ConformerLens"
+doi: 10.5281/zenodo.24710676
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24710676
+    description: "All versions (concept DOI)"
+  - type: doi
+    value: 10.5281/zenodo.24710677
+    description: "Version 0.3.0"
 version: 0.3.0
 date-released: 2026-11-30
 license: MIT

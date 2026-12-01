@@ -1,5 +1,7 @@
 # ConformerLens
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24710676.svg)](https://doi.org/10.5281/zenodo.24710676)
+
 **One conformer, one number, and possibly the wrong one.**
 
 ConformerLens shows how much a computed molecular property depends on the conformers and relative energies behind it. It also tells you which molecules need a full conformer ensemble before you spend the compute.
@@ -53,4 +55,4 @@ Each run writes `report.html` (or `screen.html`), together with CSV and JSON fil
 
 ## License
 
-MIT for code and synthetic data ([LICENSE](LICENSE)). Benchmark data keep their upstream MIT license ([examples/UPSTREAM-LICENSE.txt](examples/UPSTREAM-LICENSE.txt)). How to cite: [CITATION.cff](CITATION.cff).
+MIT for code and synthetic data ([LICENSE](LICENSE)). Benchmark data keep their upstream MIT license ([examples/UPSTREAM-LICENSE.txt](examples/UPSTREAM-LICENSE.txt)). How to cite: [CITATION.cff](CITATION.cff), archived on Zenodo as [doi:10.5281/zenodo.24710676](https://doi.org/10.5281/zenodo.24710676).

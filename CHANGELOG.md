@@ -3,10 +3,20 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-Work on this tool began privately in summer 2026. The public history of this
-repository starts with the code prepared for the first public release.
+The tool was developed intermittently over an extended period before its first
+public release; the public history of this repository begins with the code
+prepared for that release.
 
 ## [Unreleased]
+
+## [0.3.1] - 2026-12-01
+
+### Changed
+- Pre-registration: the planned resizing of the protocol to a workstation compute budget
+  is described in section 10, next to the cost estimate it changes, instead of in a
+  notice at the top. The freeze command uses `python` instead of the `py` launcher.
+- CITATION.cff lists only the concept DOI, which always resolves to the latest archived version.
+- The changelog describes how the tool was developed before its first public release.
 
 ## [0.3.0] - 2026-11-30
 

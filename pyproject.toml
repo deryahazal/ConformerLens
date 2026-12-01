@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "conformerlens"
-version = "0.3.0"
+version = "0.3.1"
 description = "Explore how conformer selection and relative energies change a Boltzmann-averaged molecular property"
 requires-python = ">=3.10"
 readme = "README.md"

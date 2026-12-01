@@ -1,8 +1,6 @@
 # Pre-registration: prospective validation of the critical-energy-error screen
 
-**Status: DRAFT — not yet frozen.** Freezing is described in section 9. Until then, anything in this document may change. After freezing, changes are allowed only through `DEVIATIONS.md`.
-
-> **Pending revision before freezing.** The cost estimate in section 10 assumes a cluster. The calculations will instead run on a single workstation with 10 or more cores, so the protocol will be resized before freezing: a cheaper reference level, fewer conformers per molecule, and an arm-B size set from a declared compute budget. The hypotheses (section 2) are not expected to change.
+**Status: DRAFT — not yet frozen.** Freezing is described in section 9, and the planned resizing of the protocol to the available compute in section 10. Until freezing, anything in this document may change. After freezing, changes are allowed only through `DEVIATIONS.md`.
 
 All numerical settings live in [`protocol.json`](protocol.json). The pipeline and the analysis read that file, so this document and the code cannot drift apart. Where they disagree, `protocol.json` wins, and the disagreement is a deviation to be recorded.
 
@@ -106,7 +104,7 @@ Freezing happens before the first arm-B calculation:
 
 1. Arm B and the pilot are selected, and `selection/` is complete (`arm_A.csv`, `arm_B.csv`, `pilot.csv`, `arm_B_source.json`).
 2. The status line at the top of this file is changed to "FROZEN on <date>".
-3. `py validation/freeze.py` writes `FROZEN.sha256`, which holds the SHA-256 of this document, `protocol.json`, the selection files, the pipeline and the analysis code.
+3. `python validation/freeze.py` writes `FROZEN.sha256`, which holds the SHA-256 of this document, `protocol.json`, the selection files, the pipeline and the analysis code.
 4. Everything is committed and the commit hash is noted here.
 5. Recommended: the same files are registered on a public registry such as OSF Registries, so the date is independently verifiable.
 
@@ -121,6 +119,10 @@ Per molecule, on 8 cores, for a typical ensemble of 60 kept conformers and 25 re
 | ωB97X-D3/def2-TZVP single points | about 8 hours |
 
 That is about 15 node-hours per molecule, or roughly 23,000 core-hours for all 190 molecules. This is feasible on a cluster allocation, but not on one workstation; the pilot will show which applies (section 3).
+
+### Planned resizing before freezing
+
+The calculations are planned for a single workstation with 10 or more cores rather than a cluster. Before freezing, the protocol will therefore be resized to a declared compute budget: a cheaper reference level, fewer conformers per molecule, and an arm-B size set from that budget. The hypotheses in section 2 are not expected to change.
 
 Suggested order:
 1. Freeze.

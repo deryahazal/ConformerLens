@@ -1,6 +1,6 @@
 # Pre-registration: prospective validation of the critical-energy-error screen
 
-**Status: DRAFT — not yet frozen.** Freezing is described in section 9, and the planned resizing of the protocol to the available compute in section 10. Until freezing, anything in this document may change. After freezing, changes are allowed only through `DEVIATIONS.md`.
+**Status: DRAFT — not yet frozen.** Freezing is described in section 9. Section 10 records how the protocol was resized to the available compute before freezing. Until freezing, anything in this document may change. After freezing, changes are allowed only through `DEVIATIONS.md`.
 
 All numerical settings live in [`protocol.json`](protocol.json). The pipeline and the analysis read that file, so this document and the code cannot drift apart. Where they disagree, `protocol.json` wins, and the disagreement is a deviation to be recorded.
 
@@ -32,13 +32,23 @@ Exploratory, reported without decision rules:
 |---|---:|---|---|
 | Arm B | 150 new molecules, not in the benchmark | Confirmatory tests H1–H3, exploratory E1–E3 and E5 | Yes, once all runs are finished |
 | Pilot | 10 further new molecules | Debugging the pipeline, measuring cost | Never; results may be inspected freely |
-| Arm A | 30 benchmark molecules (15 at risk, 15 not, by the benchmark reference) | Exploratory E4 | Yes, descriptive only |
+| Arm A | 30 benchmark molecules (15 at risk, 15 not, by the benchmark reference) | Exploratory E4 | Yes, descriptive only. Optional: computed after arm B, only if the compute budget allows |
 
 **Sample size.** H1 needs enough at-risk molecules. The benchmark prevalence was 11%. The selection filters (4–10 rotatable bonds, at least two N/O atoms) favour flexible, polar molecules, where the prevalence should be higher. With 150 molecules and an assumed 15–20% prevalence, about 20–30 are expected to be at risk, which gives an AUC interval half-width of roughly 0.07–0.09.
 
+A simulation of the pre-registered H1 test ([`power.py`](power.py): binormal scores, 300 repetitions) gives these probabilities that H1 is supported, for a true AUC of 0.85:
+
+| Prevalence | N = 60 | N = 80 | N = 100 | N = 150 |
+|---|---:|---:|---:|---:|
+| 15% | 0.01 | 0.18 | 0.43 | 0.83 |
+| 20% | 0.11 | 0.54 | 0.70 | 0.89 |
+| 25% | 0.36 | 0.68 | 0.81 | 0.95 |
+
+For a true AUC of 0.80 the probabilities are lower (0.54 to 0.64 at N = 150). This is why arm B keeps 150 molecules and the compute is reduced per molecule instead (section 10).
+
 - If fewer than **15** arm-B molecules are at risk, H1 and H3 are reported as *inconclusive (underpowered)*, not as failed.
 - If fewer than **29** arm-B molecules are out of reach, H2 is reported as *inconclusive*. Below 29, even zero at-risk molecules cannot bring the 95% upper bound under 0.10. With complete ensembles of up to 200 conformers, far fewer molecules may be out of reach than the 49% seen with the benchmark's 10 conformers.
-- **Reducing the size after the pilot.** If the pilot shows that 150 molecules cannot be computed with the available resources, arm B may be cut to the first N molecules of the frozen random order, with N ≥ 100. This decision may use only the pilot's measured cost, never any arm-B result, and it is recorded in `DEVIATIONS.md`.
+- **Setting the size after the pilot.** The compute budget is declared in `protocol.json` (`compute`): 1,080 wall-clock hours (45 days) on one laptop. After the pilot, N is the largest number up to 150 for which N × (median pilot wall-clock hours per molecule) ÷ (molecules run at once) fits the budget, but never below 100. Arm B is the first N molecules of the frozen random order. This decision uses only the pilot's measured cost, never any arm-B result, and N is recorded in `DEVIATIONS.md` before the first arm-B calculation.
 
 ## 4. Molecule selection
 
@@ -60,13 +70,13 @@ Exploratory, reported without decision rules:
 The protocol is the same for all groups. It is implemented in [`pipeline/`](pipeline/), and software versions are recorded per run.
 
 1. **Start structure.** RDKit ETKDGv3 embedding (seed 2033), with stereochemistry as given in the SMILES.
-2. **Conformer search.** `crest start.xyz --gfn2 --ewin 6.0` (GFN2-xTB, gas phase). At most the 200 lowest CREST conformers are kept.
+2. **Conformer search.** `crest start.xyz --gfn2 --ewin 6.0` (GFN2-xTB, gas phase). At most the 100 lowest CREST conformers are kept.
 3. **Cheap inputs for the screen.**
    - GFN2 energies are taken from the CREST ensemble.
    - B97-3c dipoles come from ORCA single points on every kept conformer.
    - xtb (GFN2) dipoles come from `xtb --gfn 2` single points (secondary).
-4. **Prescreening.** r²SCAN-3c single points (ORCA) on every kept conformer.
-5. **Reference.** ωB97X-D3/def2-TZVP single points (ORCA, RIJCOSX), which give both energy and dipole. They run on conformers within 3.0 kcal/mol of the lowest r²SCAN-3c energy, at most 40, lowest first. Conformers outside this window carry zero reference weight. At 298 K a conformer 3 kcal/mol above the minimum carries a relative Boltzmann factor below 1%.
+4. **Prescreening.** The B97-3c energies from step 3 choose the reference conformers. No separate prescreening calculation is run.
+5. **Reference.** ωB97X-D3/def2-TZVP single points (ORCA, RIJCOSX), which give both energy and dipole. They run on conformers within 3.5 kcal/mol of the lowest B97-3c energy, at most 25, lowest first. Conformers outside this window carry zero reference weight. At 298 K a conformer 3.5 kcal/mol above the minimum carries a relative Boltzmann factor below 0.3%. The window is wider than the 3.0 kcal/mol first planned with r²SCAN-3c prescreening, because B97-3c conformer energies are less accurate.
 6. **Optional, exploratory (E5).**
    - DLPNO-CCSD(T)/cc-pVTZ single points on reference conformers within 2.0 kcal/mol (at most 15).
    - xtb `--hess` mRRHO corrections.
@@ -108,24 +118,31 @@ Freezing happens before the first arm-B calculation:
 4. Everything is committed and the commit hash is noted here.
 5. Recommended: the same files are registered on a public registry such as OSF Registries, so the date is independently verifiable.
 
-## 10. Cost and timeline (estimates, to be replaced by the pilot's measurements)
+## 10. Compute budget and timeline
 
-Per molecule, on 8 cores, for a typical ensemble of 60 kept conformers and 25 reference conformers:
+All calculations run on one laptop (Intel Core i7-13700H, 6 performance and 8 efficiency cores, 16 GB RAM), not on a cluster. The first draft of this protocol needed about 23,000 core-hours, so before freezing it was resized to this machine (protocol version 1.1). The hypotheses did not change.
 
-| Stage | Rough cost |
-|---|---|
-| CREST (GFN2) | about 1 hour |
-| B97-3c and r²SCAN-3c single points | about 6 hours |
-| ωB97X-D3/def2-TZVP single points | about 8 hours |
+**Measured cost.** Single points on pilot molecule P005 (41 atoms; RDKit/MMFF geometry; ORCA 6.1.1, 6 MPI processes; wall-clock time of one run, including start-up):
 
-That is about 15 node-hours per molecule, or roughly 23,000 core-hours for all 190 molecules. This is feasible on a cluster allocation, but not on one workstation; the pilot will show which applies (section 3).
+| Method | Wall clock | Role |
+|---|---:|---|
+| B97-3c | 149 s | Cheap dipoles and reference selection, on every kept conformer |
+| r²SCAN-3c | 91 s | First-draft prescreening, dropped |
+| ωB97X-3c | 518 s | Considered as a cheaper reference; it was not cheaper here |
+| ωB97X-D3/def2-TZVP (RIJCOSX) | 529 s | Reference |
 
-### Planned resizing before freezing
+**Changes from the first draft, all decided before any arm-B or pilot result:**
+- The separate r²SCAN-3c prescreening is dropped. B97-3c energies, which are computed anyway, choose the reference conformers, with a wider window (3.5 instead of 3.0 kcal/mol).
+- At most 100 CREST conformers are kept (first draft: 200), and at most 25 reference conformers (first draft: 40).
+- The reference level stays ωB97X-D3/def2-TZVP, because the measured cost of ωB97X-3c offered no saving.
+- Arm A becomes optional and runs after arm B.
+- Arm B keeps 150 molecules, because the power simulation in section 3 drops sharply below that. Its final size follows the budget rule in section 3.
 
-The calculations are planned for a single workstation with 10 or more cores rather than a cluster. Before freezing, the protocol will therefore be resized to a declared compute budget: a cheaper reference level, fewer conformers per molecule, and an arm-B size set from that budget. The hypotheses in section 2 are not expected to change.
+**Expected cost.** For 60 kept and 20 reference conformers: about 2.5 hours of B97-3c, 3 hours of reference single points and an estimated 1 to 2 hours of CREST (not yet measured on this machine). That is 6 to 7 hours per molecule, or about 45 days for the pilot and 150 arm-B molecules with one molecule at a time. The pilot replaces these estimates with measurements.
 
-Suggested order:
+**Order:**
 1. Freeze.
-2. Run the pilot and fix any pipeline problems; such fixes are recorded as deviations if they touch frozen files.
-3. Run arm B in the frozen order, then arm A.
+2. Run the pilot and fix any pipeline problems; such fixes are recorded as deviations if they touch frozen files. Set N for arm B from the pilot's measured cost (section 3).
+3. Run arm B in the frozen order.
 4. Run `analyze.py` once on the finished arm B.
+5. If the budget allows: arm A, then the optional E5 calculations.

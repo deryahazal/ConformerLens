@@ -1,11 +1,17 @@
 {
- "protocol_version": "1.0",
+ "protocol_version": "1.1",
  "status": "draft until frozen; see PREREGISTRATION.md section 9",
  "temperature_K": 298.15,
  "tolerance_D": 0.5,
  "label_threshold_D": 0.5,
  "flag_fraction": 0.30,
  "bootstrap": {"draws": 2000, "seed": 2029},
+ "compute": {
+  "machine": "one laptop, Intel Core i7-13700H (6 performance and 8 efficiency cores), 16 GB RAM",
+  "budget_wall_clock_hours": 1080,
+  "arm_B_size_rule": "after the pilot: N = largest n <= 150 with n * (median pilot wall-clock hours per molecule) / (molecules run at once) <= budget_wall_clock_hours, but N >= 100; arm B is the first N molecules of the frozen order",
+  "arm_B_minimum": 100
+ },
  "selection": {
   "arm_B": {
    "size": 150,
@@ -25,19 +31,20 @@
   },
   "pilot": {"size": 10, "seed": 2031, "note": "drawn from the same pool after arm B, used only to debug the pipeline, never analysed"},
   "arm_A": {"size": 30, "seed": 2032, "strata": {"at_risk": 15, "not_at_risk": 15},
-            "note": "benchmark molecules, exploratory only; strata from benchmark per_molecule.csv err_single > 0.5"}
+            "note": "benchmark molecules, exploratory only; strata from benchmark per_molecule.csv err_single > 0.5; optional, computed after arm B only if the compute budget allows"}
  },
  "pipeline": {
   "embedding": {"method": "RDKit ETKDGv3", "seed": 2033},
-  "crest": {"command": "crest start.xyz --gfn2 --ewin 6.0 -T {threads}", "max_conformers": 200},
+  "crest": {"command": "crest start.xyz --gfn2 --ewin 6.0 -T {threads}", "max_conformers": 100},
   "xtb_dipoles": {"command": "xtb conf.xyz --gfn 2 > xtb.out"},
   "stages": {
-   "cheap_dipole": {"orca_keywords": "! B97-3c TightSCF", "applies_to": "all kept CREST conformers"},
-   "prescreen": {"orca_keywords": "! r2SCAN-3c TightSCF", "applies_to": "all kept CREST conformers"},
+   "cheap_dipole": {"orca_keywords": "! B97-3c TightSCF", "applies_to": "all kept CREST conformers",
+                    "note": "its energies also choose the reference conformers"},
    "reference": {"orca_keywords": "! wB97X-D3 def2-TZVP def2/J RIJCOSX TightSCF",
-                 "applies_to": "conformers within window_kcal of the lowest prescreen energy, at most max_conformers, lowest first",
-                 "window_kcal": 3.0, "max_conformers": 40},
-   "dlpno_optional": {"orca_keywords": "! DLPNO-CCSD(T) cc-pVTZ cc-pVTZ/C TightPNO TightSCF",
+                 "select_by": "cheap_dipole",
+                 "applies_to": "conformers within window_kcal of the lowest B97-3c energy, at most max_conformers, lowest first",
+                 "window_kcal": 3.5, "max_conformers": 25},
+   "dlpno_optional": {"orca_keywords": "! DLPNO-CCSD(T) cc-pVTZ cc-pVTZ/C TightPNO TightSCF", "select_by": "reference",
                       "applies_to": "reference conformers within window_kcal of the lowest reference energy",
                       "window_kcal": 2.0, "max_conformers": 15, "role": "exploratory reference-sensitivity check"},
    "mrrho_optional": {"command": "xtb conf.xyz --gfn 2 --hess > hess.out", "applies_to": "reference conformers",

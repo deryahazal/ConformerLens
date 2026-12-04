@@ -13,6 +13,7 @@ This folder holds the (draft, not yet frozen) pre-registered test of the critica
 | `collect.py` | Gathers the results of one selection into one JSON file |
 | `analyze.py` | The frozen analysis: verdicts for H1–H3 and the exploratory results |
 | `freeze.py` | Records or checks the SHA-256 of every frozen file |
+| `power.py` | Simulated power of H1 for different arm-B sizes (numpy; planning only, not frozen) |
 | `DEVIATIONS.md` | Log of changes made after freezing |
 
 The analysis, collection and stage code need only the Python standard library and this repository's `conformerlens` package. They are tested end to end on synthetic output in `tests/test_validation.py`.
@@ -31,8 +32,8 @@ On Windows, use `py` for the selection, preparation and analysis steps. CREST, x
    bash validation/pipeline/run_molecule.sh work/P001 8
    python3 validation/pipeline/stages.py status work
    ```
-   On a cluster, use `sbatch --array=1-$(wc -l < work/molecules.txt) validation/pipeline/submit_slurm.sh work`. Fix pipeline problems now. Any change to a frozen file goes into `DEVIATIONS.md`. Use the pilot's timings to decide whether arm B can be computed in full (section 3).
-4. **Prepare and run arm B in the frozen order**, then arm A:
+   On a cluster, use `sbatch --array=1-$(wc -l < work/molecules.txt) validation/pipeline/submit_slurm.sh work`. Fix pipeline problems now. Any change to a frozen file goes into `DEVIATIONS.md`. Use the pilot's median time per molecule to set the arm-B size N with the budget rule in section 3, and record N in `DEVIATIONS.md`.
+4. **Prepare and run arm B in the frozen order** (the first N molecules). Arm A is optional and runs afterwards, if the budget allows:
    ```powershell
    py -3.13 -I validation/pipeline/prepare.py validation/selection/arm_B.csv work
    ```

@@ -59,10 +59,10 @@ def split(mol_dir):
 def selected(mol_dir, stage):
     """Conformers a stage runs on, following protocol.json."""
     confs = [c["conformer"] for c in conformers(mol_dir)]
-    if stage in ("cheap_dipole", "prescreen"):
-        return confs
-    previous = {"reference": "prescreen", "dlpno_optional": "reference"}[stage]
     rule = STAGES[stage]
+    if "select_by" not in rule:
+        return confs
+    previous = rule["select_by"]
     energies = {}
     for c in confs:
         res = orca_result(Path(mol_dir) / c / f"{previous}.out")
@@ -88,7 +88,7 @@ def orca_inputs(mol_dir, stage, threads, maxcore):
 
 
 def status(work):
-    stages = ["crest", "xtb", "cheap_dipole", "prescreen", "reference"]
+    stages = ["crest", "xtb", "cheap_dipole", "reference"]
     print("molecule\t" + "\t".join(stages) + "\tfailed")
     for mol_dir in sorted(p for p in Path(work).iterdir() if (p / "molecule.json").exists()):
         cells = ["yes" if (mol_dir / "crest_conformers.xyz").exists() else "no"]
@@ -108,7 +108,7 @@ def status(work):
                 done = sum(orca_result(mol_dir / c / f"{st}.out") is not None for c in todo)
                 cells.append(f"{done}/{len(todo)}" if todo else "-")
         else:
-            cells += ["-"] * 4
+            cells += ["-"] * 3
         failed = (mol_dir / "failed.txt").read_text().strip().replace("\n", "; ") if (mol_dir / "failed.txt").exists() else ""
         print(mol_dir.name + "\t" + "\t".join(cells) + "\t" + failed)
 

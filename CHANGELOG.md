@@ -9,6 +9,12 @@ prepared for that release.
 
 ## [Unreleased]
 
+### Changed
+- Draft pre-registration (protocol 1.1): resized from a cluster to one laptop with a declared budget of 1,080 wall-clock hours, using measured ORCA timings. The r²SCAN-3c prescreening is dropped and B97-3c energies choose the reference conformers (3.5 kcal/mol window, at most 25); at most 100 CREST conformers are kept. Arm B keeps 150 molecules, with a budget rule that may lower it to no fewer than 100 after the pilot; arm A becomes optional. The hypotheses are unchanged.
+
+### Added
+- `validation/power.py`: simulated power of H1 for different arm-B sizes.
+
 ## [0.3.2] - 2026-12-01
 
 ### Changed

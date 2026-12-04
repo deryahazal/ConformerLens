@@ -56,7 +56,6 @@ def make_molecule(work, name, gaps_kcal, dipoles, ref_missing=False):
     for c, (e, mu) in by_id.items():
         (d / c / "xtb.out").write_text(xtb_out(mu))
         (d / c / "cheap_dipole.out").write_text(orca_out(e, mu))
-        (d / c / "prescreen.out").write_text(orca_out(e, mu))
     stages.orca_inputs(d, "reference", 1, 100)
     for c in json.loads((d / "reference_selected.json").read_text()):
         if not ref_missing:
@@ -97,12 +96,20 @@ class PipelineAndAnalysis(unittest.TestCase):
         return json.loads((out / "results.json").read_text(encoding="utf-8")), (out / "summary.md").read_text("utf-8")
 
     def test_reference_window_follows_the_protocol(self):
-        make_molecule(self.work, "W", [0.0, 2.9, 3.1, 10.0], [1, 2, 3, 4])
+        rule = stages.STAGES["reference"]
+        self.assertEqual((rule["select_by"], rule["window_kcal"], rule["max_conformers"]), ("cheap_dipole", 3.5, 25))
+        make_molecule(self.work, "W", [0.0, 3.4, 3.6, 10.0], [1, 2, 3, 4])
         self.assertEqual(json.loads((self.work / "W" / "reference_selected.json").read_text()),
-                         ["conf_001", "conf_002"])  # 3.0 kcal/mol window, lowest first
+                         ["conf_001", "conf_002"])  # 3.5 kcal/mol window of B97-3c energies, lowest first
         inp = (self.work / "W" / "conf_001" / "reference.inp").read_text()
         self.assertTrue(inp.startswith(stages.STAGES["reference"]["orca_keywords"]))
         self.assertIn("* xyzfile 0 1 conf.xyz", inp)
+
+    def test_reference_is_capped_at_the_lowest_conformers(self):
+        gaps = [0.1 * i for i in range(30)]   # all 30 inside the window
+        make_molecule(self.work, "C", gaps, [1.0] * 30)
+        chosen = json.loads((self.work / "C" / "reference_selected.json").read_text())
+        self.assertEqual(chosen, [f"conf_{n:03d}" for n in range(1, 26)])
 
     def test_supported_verdicts(self):
         build(self.work, risky=16, safe=30, failed=2)

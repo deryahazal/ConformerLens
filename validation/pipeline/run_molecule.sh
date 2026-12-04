@@ -34,7 +34,6 @@ run_orca_stage() {
   done
 }
 run_orca_stage cheap_dipole
-run_orca_stage prescreen
 run_orca_stage reference
 [ "${RUN_DLPNO:-0}" = 1 ] && run_orca_stage dlpno_optional
 if [ "${RUN_MRRHO:-0}" = 1 ]; then

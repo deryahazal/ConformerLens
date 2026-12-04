@@ -65,13 +65,12 @@ def collect_molecule(mol_dir):
     for row in table:
         c = mol_dir / row["conformer"]
         cheap = orca_result(c / "cheap_dipole.out")
-        pre = orca_result(c / "prescreen.out")
         ref = orca_result(c / "reference.out") if row["conformer"] in selected["reference"] else None
         dlpno = orca_result(c / "dlpno_optional.out") if row["conformer"] in selected["dlpno_optional"] else None
         rec["conformers"].append({
             "id": row["conformer"], "gfn2_hartree": row["gfn2_hartree"],
             "b973c_dipole": cheap[1] if cheap else None, "xtb_dipole": xtb_dipole(c / "xtb.out"),
-            "prescreen_hartree": pre[0] if pre else None,
+            "b973c_hartree": cheap[0] if cheap else None,
             "in_reference": row["conformer"] in selected["reference"],
             "reference_hartree": ref[0] if ref else None, "reference_dipole": ref[1] if ref else None,
             "dlpno_hartree": dlpno[0] if dlpno else None, "mrrho_hartree": mrrho_correction(c / "hess.out")})
@@ -79,7 +78,7 @@ def collect_molecule(mol_dir):
     if any(c["b973c_dipole"] is None for c in confs):
         rec["status"] = "failed: cheap_dipole"
     elif not selected["reference"]:
-        rec["status"] = "failed: prescreen"
+        rec["status"] = "failed: reference selection"
     elif any(c["in_reference"] and (c["reference_hartree"] is None or c["reference_dipole"] is None) for c in confs):
         rec["status"] = "failed: reference"
     return rec

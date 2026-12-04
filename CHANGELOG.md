@@ -14,6 +14,7 @@ prepared for that release.
 
 ### Added
 - `validation/power.py`: simulated power of H1 for different arm-B sizes.
+- `validation/pipeline/orca_windows.sh`: runs the Windows build of ORCA from WSL, so the pipeline works on one Windows laptop. Checked with CREST 3.0.2, xtb 6.8.0 and ORCA 6.1.1.
 
 ## [0.3.2] - 2026-12-01
 

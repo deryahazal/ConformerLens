@@ -9,6 +9,7 @@ This folder holds the (draft, not yet frozen) pre-registered test of the critica
 | `pipeline/prepare.py` | One folder per molecule with an RDKit start structure (RDKit) |
 | `pipeline/run_molecule.sh` | CREST → xtb → ORCA stages for one molecule; restartable |
 | `pipeline/submit_slurm.sh` | SLURM array template |
+| `pipeline/orca_windows.sh` | Runs the Windows build of ORCA from WSL (see step 3) |
 | `pipeline/stages.py` | Splitting, window selection, ORCA inputs and a status table (called by the shell script) |
 | `collect.py` | Gathers the results of one selection into one JSON file |
 | `analyze.py` | The frozen analysis: verdicts for H1–H3 and the exploratory results |
@@ -32,6 +33,16 @@ On Windows, use `py` for the selection, preparation and analysis steps. CREST, x
    bash validation/pipeline/run_molecule.sh work/P001 8
    python3 validation/pipeline/stages.py status work
    ```
+   **WSL with the Windows build of ORCA.** Keep the molecule folders on the Linux disk: CREST runs about five times slower under `/mnt/c`. Prepare them on Windows as in step 2, then, in WSL, from the repository folder:
+   ```bash
+   micromamba create -n conformerlens -c conda-forge crest xtb   # once
+   micromamba activate conformerlens
+   cp -r work ~/clwork                                             # molecule folders onto the Linux disk
+   export ORCA="$PWD/validation/pipeline/orca_windows.sh"         # runs each input in the Windows %TEMP%
+   bash validation/pipeline/run_molecule.sh ~/clwork/P001 6
+   ```
+   Tested with CREST 3.0.2 and xtb 6.8.0 from conda-forge and ORCA 6.1.1 for Windows. `ORCA_WIN` overrides the ORCA path (default `C:\ORCA_6.1.1\orca.exe`).
+
    On a cluster, use `sbatch --array=1-$(wc -l < work/molecules.txt) validation/pipeline/submit_slurm.sh work`. Fix pipeline problems now. Any change to a frozen file goes into `DEVIATIONS.md`. Use the pilot's median time per molecule to set the arm-B size N with the budget rule in section 3, and record N in `DEVIATIONS.md`.
 4. **Prepare and run arm B in the frozen order** (the first N molecules). Arm A is optional and runs afterwards, if the budget allows:
    ```powershell

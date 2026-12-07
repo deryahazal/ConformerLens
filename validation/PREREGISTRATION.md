@@ -6,9 +6,9 @@ All numerical settings live in [`protocol.json`](protocol.json). The pipeline an
 
 ## 1. Background
 
-On the Folmsbee–Hutchison benchmark (611 neutral molecules, [benchmark/RESULTS.md](../benchmark/RESULTS.md)), a molecule is "at risk" when reporting its lowest-energy conformer misses the Boltzmann mean dipole by more than 0.5 D. The *critical energy error* of ConformerLens is the smallest per-conformer energy error that can move the mean by 0.5 D. Computed from cheap inputs (GFN2-xTB energies, B97-3c dipoles), it separated at-risk molecules with AUC 0.88 [0.85–0.91]. It also found no at-risk molecule among the 49% whose mean cannot move by 0.5 D at all.
+On the Folmsbee–Hutchison conformer benchmark (Int. J. Quantum Chem. 121, e26381; 611 neutral molecules, [benchmark/RESULTS.md](../benchmark/RESULTS.md)), a molecule is "at risk" when reporting its lowest-energy conformer misses the Boltzmann mean dipole by more than 0.5 D. The *critical energy error*, a measure introduced with ConformerLens, is the smallest per-conformer energy error that can move the mean by 0.5 D. Computed from cheap inputs (GFN2-xTB energies, B97-3c dipoles), it separated at-risk molecules with AUC 0.88 [0.85–0.91]. It also found no at-risk molecule among the 49% whose mean cannot move by 0.5 D at all.
 
-That score was introduced *after* the first assessment, on the same data. Its performance may therefore be optimistic. In addition, the benchmark has at most 10 preselected conformers per molecule, DFT geometries and electronic energies. This study tests the screen prospectively on new molecules with complete conformer ensembles and a realistic workflow.
+That score was introduced *after* the first assessment, on the same data. Its performance may therefore be optimistic. In addition, the benchmark has at most 10 preselected conformers per molecule, DFT geometries and electronic energies. This study tests the screen prospectively on new molecules with CREST conformer ensembles (Pracht, Bohle and Grimme, Phys. Chem. Chem. Phys. 22, 7169, 2020) and a realistic workflow.
 
 ## 2. Hypotheses
 
@@ -23,7 +23,7 @@ Exploratory, reported without decision rules:
 - **E1.** Recall when the 30% most fragile molecules are flagged. On the benchmark this was 84%.
 - **E2.** The same scores with free xtb (GFN2) dipoles instead of B97-3c dipoles.
 - **E3.** The secondary label: the error of an ensemble average with GFN2 weights.
-- **E4.** Arm A: single-conformer errors with complete ensembles compared with the benchmark's 10-conformer values for the same molecules. This asks whether the benchmark findings are conservative. Levels of theory and geometries differ, so the comparison is descriptive.
+- **E4.** Arm A: single-conformer errors with CREST ensembles compared with the benchmark's 10-conformer values for the same molecules. This asks whether the benchmark findings are conservative. Levels of theory and geometries differ, so the comparison is descriptive.
 - **E5.** Sensitivity of the labels to the reference: DLPNO-CCSD(T) energies on the lowest reference conformers, and GFN2 mRRHO free-energy corrections, where these were computed.
 
 ## 3. Design
@@ -34,7 +34,7 @@ Exploratory, reported without decision rules:
 | Pilot | 10 further new molecules | Debugging the pipeline, measuring cost | Never; results may be inspected freely |
 | Arm A | 30 benchmark molecules (15 at risk, 15 not, by the benchmark reference) | Exploratory E4 | Yes, descriptive only. Optional: computed after arm B, only if the compute budget allows |
 
-**Sample size.** H1 needs enough at-risk molecules. The benchmark prevalence was 11%. The selection filters (4–10 rotatable bonds, at least two N/O atoms) favour flexible, polar molecules, where the prevalence should be higher. With 150 molecules and an assumed 15–20% prevalence, about 20–30 are expected to be at risk, which gives an AUC interval half-width of roughly 0.07–0.09.
+**Sample size.** H1 needs enough at-risk molecules. The benchmark prevalence was 11%. The selection filters (4–10 rotatable bonds, at least two N/O atoms) favour flexible, polar molecules, where the prevalence should be higher. With 150 molecules and an assumed 15–20% prevalence, about 20–30 are expected to be at risk, which gives an AUC interval half-width of roughly 0.08–0.11 (Hanley–McNeil approximation for a true AUC of 0.85–0.88).
 
 A simulation of the pre-registered H1 test ([`power.py`](power.py): binormal scores, 300 repetitions) gives these probabilities that H1 is supported, for a true AUC of 0.85:
 
@@ -47,7 +47,7 @@ A simulation of the pre-registered H1 test ([`power.py`](power.py): binormal sco
 For a true AUC of 0.80 the probabilities are lower (0.54 to 0.64 at N = 150). This is why arm B keeps 150 molecules and the compute is reduced per molecule instead (section 10).
 
 - If fewer than **15** arm-B molecules are at risk, H1 and H3 are reported as *inconclusive (underpowered)*, not as failed.
-- If fewer than **29** arm-B molecules are out of reach, H2 is reported as *inconclusive*. Below 29, even zero at-risk molecules cannot bring the 95% upper bound under 0.10. With complete ensembles of up to 200 conformers, far fewer molecules may be out of reach than the 49% seen with the benchmark's 10 conformers.
+- If fewer than **29** arm-B molecules are out of reach, H2 is reported as *inconclusive*. Below 29, even zero at-risk molecules cannot bring the 95% upper bound under 0.10. With CREST ensembles of up to 100 conformers, far fewer molecules may be out of reach than the 49% seen with the benchmark's 10 conformers.
 - **Setting the size after the pilot.** The compute budget is declared in `protocol.json` (`compute`): 1,080 wall-clock hours (45 days) on one laptop. After the pilot, N is the largest number up to 150 for which N × (median pilot wall-clock hours per molecule) ÷ (molecules run at once) fits the budget, but never below 100. Arm B is the first N molecules of the frozen random order. This decision uses only the pilot's measured cost, never any arm-B result, and N is recorded in `DEVIATIONS.md` before the first arm-B calculation.
 
 ## 4. Molecule selection
@@ -70,7 +70,7 @@ For a true AUC of 0.80 the probabilities are lower (0.54 to 0.64 at N = 150). Th
 The protocol is the same for all groups. It is implemented in [`pipeline/`](pipeline/), and software versions are recorded per run.
 
 1. **Start structure.** RDKit ETKDGv3 embedding (seed 2033), with stereochemistry as given in the SMILES.
-2. **Conformer search.** `crest start.xyz --gfn2 --ewin 6.0` (GFN2-xTB, gas phase). At most the 100 lowest CREST conformers are kept.
+2. **Conformer search.** `crest start.xyz --gfn2 --ewin 6.0` (GFN2-xTB, gas phase). At most the 100 lowest CREST conformers are kept. CREST samples the conformer space stochastically, so these ensembles are thorough but not guaranteed to be complete. All later calculations are single points at the CREST (GFN2-xTB) geometries; nothing is re-optimized with DFT.
 3. **Cheap inputs for the screen.**
    - GFN2 energies are taken from the CREST ensemble.
    - B97-3c dipoles come from ORCA single points on every kept conformer.
@@ -81,11 +81,11 @@ The protocol is the same for all groups. It is implemented in [`pipeline/`](pipe
    - DLPNO-CCSD(T)/cc-pVTZ single points on reference conformers within 2.0 kcal/mol (at most 15).
    - xtb `--hess` mRRHO corrections.
 
-The ωB97X-D3 reference is chosen for cost, and it is an assumption, not a tested choice. The benchmark tested the related ωB97X-D functional, and only for the energies (with B3LYP dipoles): ensemble means with ωB97X-D weights differed from DLPNO-CCSD(T) by more than 0.5 D in 1.5% of molecules [0.7–2.5%]. Neither ωB97X-D3 nor ωB97X dipoles as a reference were tested there. Exploratory analysis E5 checks the reference energies against DLPNO-CCSD(T) on the lowest conformers.
+The ωB97X-D3 reference is chosen for cost, and it is an assumption, not a tested choice. The benchmark paper also names its range-separated hybrid ωB97X-D3/def2-TZVP, but its molecule-level inputs are not published, so whether it is exactly ORCA's `wB97X-D3` cannot be checked. In the benchmark, ensemble means with its energies (and B3LYP dipoles) differed from DLPNO-CCSD(T) by more than 0.5 D in 1.5% of molecules [0.7–2.5%]. Its dipoles differed from the correlated dipoles of the DLPNO jobs by more than 0.5 D in 5.0% of molecules [2.7–7.7%], at the benchmark's DFT geometries. Here the geometries come from GFN2-xTB. Exploratory analysis E5 checks the reference energies against DLPNO-CCSD(T) on the lowest conformers.
 
 ## 6. Outcomes
 
-All definitions use electronic energies at 298.15 K and dipole magnitudes in debye.
+All definitions use electronic energies at 298.15 K and dipole magnitudes in debye. The mean is the Boltzmann mean of the dipole magnitude, ⟨|μ|⟩, as in the benchmark. Dielectric measurements give the root-mean-square value √⟨μ²⟩ instead; in the benchmark the two differed by a median of 0.004 D, and by more than 0.5 D for one molecule in 611.
 
 - **Reference mean:** the Boltzmann mean over the reference conformers, with reference energies and reference dipoles.
 - **Primary label (at risk):** the dipole of the lowest-energy reference conformer differs from the reference mean by more than 0.5 D. A molecule with a single reference conformer is not at risk.
@@ -100,7 +100,7 @@ The analysis is implemented in [`analyze.py`](analyze.py), uses only the Python 
 - **AUC** is the Mann–Whitney statistic, with ties counted as one half.
 - **Intervals** are percentile bootstrap intervals over molecules: 2,000 resamples, seed 2029. Resamples without both classes are skipped. H3 uses paired resamples.
 - **H2** uses the exact one-sided Clopper–Pearson upper bound at 95%.
-- **Recall at 30% (E1):** molecules are sorted from most to least fragile, the top 30% (rounded) are flagged, and the at-risk share caught is reported.
+- **Recall at 30% (E1):** molecules are sorted from most to least fragile, the top 30% (rounded) are flagged, and the at-risk share caught is reported. Molecules tied with the score at the cut-off are counted proportionally, as in the benchmark.
 - **Verdicts.** For each hypothesis the output is *supported*, *not supported* or *inconclusive (underpowered)*, with the numbers behind it.
 - **No other confirmatory tests.** Anything else is reported as exploratory.
 

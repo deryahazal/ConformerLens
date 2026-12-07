@@ -39,7 +39,7 @@ summary = json.loads((RES / "summary.json").read_text(encoding="utf-8"))
 
 # ---------- Figure 1: method ladder (dumbbell) ----------
 CLASS = {"DFT / wavefunction": S1, "Semi-empirical / ML potential": S2, "Force field": S3}
-cls = {m: "DFT / wavefunction" for m in ("ωB97X-D/def2-TZVP", "MP2", "B3LYP-D3BJ/def2-TZVP", "PBE-D3BJ/def2-TZVP",
+cls = {m: "DFT / wavefunction" for m in ("ωB97X-D3/def2-TZVP", "RI-MP2/cc-pVTZ", "B3LYP-D3BJ/def2-TZVP", "PBE-D3BJ/def2-TZVP",
                                          "B97-3c", "PBE-D3BJ/def2-SVP", "B3LYP-D3BJ/def2-SVP", "PBEh-3c")}
 cls.update({m: "Semi-empirical / ML potential" for m in ("ANI-1ccx", "GFN2-xTB", "ANI-1x", "GFN1-xTB", "ANI-2x",
                                                          "GFN0-xTB", "PM7")})
@@ -96,7 +96,7 @@ ax.set_yticks([0.3, 1, 3, 10, 30, 100], ["0.3", "1", "3", "10", "30", "100"])
 ax.set_xlim(0, 2)
 ax.set_xlabel("Absolute error in ⟨|μ|⟩ (D)")
 ax.set_ylabel("Molecules with a larger error (%)")
-ax.set_title(f"Error budget against DLPNO-CCSD(T) energies and dipoles ({len(d)} molecules)\n"
+ax.set_title(f"Error budget against DLPNO-CCSD(T) energies and DLPNO-job dipoles ({len(d)} molecules)\n"
              "Dipole-method error is a small, shared offset; conformer choice has the heavy tail",
              loc="left", fontsize=9.5, color=INK)
 save(fig, "fig2_error_budget")

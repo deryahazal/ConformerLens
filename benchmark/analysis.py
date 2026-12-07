@@ -23,7 +23,7 @@ rng = np.random.default_rng(2026)
 
 df = pd.read_csv(RES / "conformers_neutral_with_proxy.csv")
 ENERGY_LABEL = {
-    "E_dlpno": "DLPNO-CCSD(T)/cc-pVTZ", "E_mp2": "MP2", "E_wb97": "ωB97X-D/def2-TZVP",
+    "E_dlpno": "DLPNO-CCSD(T)/cc-pVTZ", "E_mp2": "RI-MP2/cc-pVTZ", "E_wb97": "ωB97X-D3/def2-TZVP",
     "E_b3lypTZ": "B3LYP-D3BJ/def2-TZVP", "E_b3lypSVP": "B3LYP-D3BJ/def2-SVP",
     "E_pbe": "PBE-D3BJ/def2-TZVP", "E_pbeSVP": "PBE-D3BJ/def2-SVP", "E_b973c": "B97-3c",
     "E_pbeh3c": "PBEh-3c", "E_gfn0": "GFN0-xTB", "E_gfn1": "GFN1-xTB", "E_gfn2": "GFN2-xTB",
@@ -393,6 +393,33 @@ for name, lab in labels.items():
         for t in (0.25, 0.5, 1.0)}
     crit_summary[name] = res
 summary["screening_critical_error"] = crit_summary
+
+# J. Energy-gap errors against DLPNO-CCSD(T) and force-field outliers (added after section I; no random numbers).
+# Gap error: the energy of each conformer above the DLPNO minimum conformer, method minus DLPNO, in kcal/mol.
+analysed = df[df.molecule.isin(pm.molecule)].dropna(subset=["E_dlpno", "mu_b3lyp"])
+gaps = {}
+for e in ("E_b3lypTZ", "E_wb97", "E_b973c", "E_gfn2", "E_mmff"):
+    errs = []
+    for _mol, g in analysed.dropna(subset=[e]).groupby("molecule"):
+        if len(g) < 2:
+            continue
+        ref, alt = g.E_dlpno.to_numpy(), g[e].to_numpy()
+        i = int(np.argmax(ref))
+        errs += list(np.abs(np.delete((alt[i] - alt) - (ref[i] - ref), i)))
+    errs = np.array(errs)
+    gaps[ENERGY_LABEL[e]] = {"n_gaps": len(errs), "mae_kcal": float(errs.mean()), "median_kcal": float(np.median(errs)),
+                             "frac_gt_1kcal": float(np.mean(errs > 1.0))}
+span = analysed.groupby("molecule").E_mmff.agg(lambda s: s.max() - s.min())
+kept = pm[pm.molecule.isin(set(span[span <= 50.0].index))]
+summary["energy_gap_errors"] = {
+    "gap_error_vs_dlpno": gaps,
+    "mmff_outliers": {"rule": "MMFF94 energy span over the molecule's conformers > 50 kcal/mol",
+                      "n_molecules": int((span > 50.0).sum()),
+                      "without_outliers_n": len(kept),
+                      "without_outliers_frac_gt_0.5": {
+                          "ensemble_MMFF94_weights": float((kept.ens_E_mmff > 0.5).mean()),
+                          "unweighted_mean": float((kept.err_uniform > 0.5).mean()),
+                          "single_conformer_DLPNO_min": float((kept.err_single > 0.5).mean())}}}
 
 
 def clean(o):

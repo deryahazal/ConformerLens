@@ -11,10 +11,32 @@ prepared for that release.
 
 ### Changed
 - Draft pre-registration (protocol 1.1): resized from a cluster to one laptop with a declared budget of 1,080 wall-clock hours, using measured ORCA timings. The r²SCAN-3c prescreening is dropped and B97-3c energies choose the reference conformers (3.5 kcal/mol window, at most 25); at most 100 CREST conformers are kept. Arm B keeps 150 molecules, with a budget rule that may lower it to no fewer than 100 after the pilot; arm A becomes optional. The hypotheses are unchanged.
+- Draft pre-registration, after a literature check:
+  - "complete ensembles" became "CREST ensembles";
+  - the stale limit of 200 conformers became 100;
+  - single points are stated to use the CREST geometries;
+  - the choice of ⟨|μ|⟩ is explained;
+  - the paragraph on the reference functional now matches the benchmark paper and data;
+  - the AUC half-width estimate is corrected to 0.08–0.11.
+- `validation/analyze.py`: recall at 30% counts ties at the cut-off proportionally, as the benchmark does. Result keys of the arm-A summary are renamed from `complete` to `crest`.
 
 ### Added
+- `benchmark/dipole_level_check.md`: ORCA 6.1.1 spot check of what the upstream dipole files contain.
+- Benchmark section J (`energy_gap_errors` in `summary.json`): energy-gap errors against DLPNO-CCSD(T), and the MMFF94 result without 57 molecules with outlying force-field energies. No earlier number changed.
+- `benchmark/RESULTS.md`: provenance of the benchmark (molecule sets, PM7 preselection, B3LYP-D3BJ/def2-SVP geometries) and a reference list.
 - `validation/power.py`: simulated power of H1 for different arm-B sizes.
 - `validation/pipeline/orca_windows.sh`: runs the Windows build of ORCA from WSL, so the pipeline works on one Windows laptop. Checked with CREST 3.0.2, xtb 6.8.0 and ORCA 6.1.1.
+
+### Fixed
+- Method labels in the benchmark:
+  - the upstream "MP2" dipoles are Hartree–Fock (SCF) dipoles of the MP2 jobs, and are now labelled HF/cc-pVTZ;
+  - the "DLPNO" dipoles are called dipoles of the DLPNO jobs, because their density level is not documented upstream;
+  - the range-separated hybrid is called ωB97X-D3, as in the benchmark paper, instead of ωB97X-D;
+  - MP2 energies are labelled RI-MP2/cc-pVTZ.
+- Limitation 3 now distinguishes how the shared B3LYP-D3BJ/def2-SVP geometries affect DFT, GFN2-xTB and force fields.
+- The reachability filter is described as an observation in this dataset, not a guarantee.
+- USAGE no longer calls 1 kcal/mol a typical DFT error.
+- SOURCES no longer cites the CNBPCT figure by a number that differs between manuscript versions.
 
 ## [0.3.2] - 2026-12-01
 

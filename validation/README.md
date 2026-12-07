@@ -1,6 +1,6 @@
 # Prospective validation
 
-This folder holds the (draft, not yet frozen) pre-registered test of the critical-energy-error screen on new molecules with complete CREST ensembles. Read [PREREGISTRATION.md](PREREGISTRATION.md) first: it states the hypotheses, the decision rules and the freezing procedure. All settings are in [protocol.json](protocol.json).
+This folder holds the (draft, not yet frozen) pre-registered test of the critical-energy-error screen on new molecules with CREST conformer ensembles. Read [PREREGISTRATION.md](PREREGISTRATION.md) first: it states the hypotheses, the decision rules and the freezing procedure. All settings are in [protocol.json](protocol.json).
 
 | File | Role |
 |---|---|

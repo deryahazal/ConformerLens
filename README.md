@@ -25,7 +25,7 @@ Dipole moments of 611 molecules from a public conformer benchmark, against a ref
 - **Force-field weights are no better than no weights at all** (16% versus 17%).
 - **A cheap screen finds the molecules at risk.** From GFN2 energies and B97-3c dipoles, the *critical energy error* reaches AUC 0.88. It sets aside half of the molecules, and none of them was at risk.
 
-These are preliminary: the benchmark has at most 10 preselected conformers per molecule, electronic energies and DFT geometries, and the critical-energy-error screen was introduced after a first look at these data. A pre-registered test on new molecules with complete ensembles is being prepared in [`validation/`](validation/).
+These are preliminary: the benchmark has at most 10 preselected conformers per molecule, electronic energies and DFT geometries, and the critical-energy-error screen was introduced after a first look at these data. A pre-registered test on new molecules with CREST conformer ensembles is being prepared in [`validation/`](validation/).
 
 ## What it does
 

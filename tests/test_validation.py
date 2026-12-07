@@ -136,7 +136,7 @@ class PipelineAndAnalysis(unittest.TestCase):
     def test_descriptive_mode(self):
         build(self.work, risky=2, safe=2)
         res, text = self.run_analysis("--descriptive")
-        self.assertEqual(res["analysis"]["at_risk_complete_ensemble"], 2)
+        self.assertEqual(res["analysis"]["at_risk_crest_ensemble"], 2)
         self.assertIn("descriptive, E4", text)
 
 
@@ -162,6 +162,14 @@ class StatisticsHelpers(unittest.TestCase):
         self.assertAlmostEqual(tail, 0.05, places=6)
         self.assertEqual(analyze.clopper_pearson_upper(5, 5), 1.0)
         self.assertIsNone(analyze.clopper_pearson_upper(0, 0))
+
+    def test_recall_counts_ties_at_the_cut_proportionally(self):
+        # 10 molecules, top 3 flagged: one clear positive, then four tied scores holding one positive
+        y = [True, False, True, False, False, False, False, False, False, True]
+        s = [9.0, 5.0, 5.0, 5.0, 5.0, 1.0, 1.0, 1.0, 1.0, 0.0]
+        self.assertAlmostEqual(analyze.recall_at(y, s, 0.3), (1 + 1 * 2 / 4) / 3, places=12)
+        self.assertAlmostEqual(analyze.recall_at(y, list(reversed(range(10))), 0.3), 2 / 3, places=12)
+        self.assertIsNone(analyze.recall_at([False] * 4, [1, 2, 3, 4], 0.5))
 
     def test_out_of_reach_ranks_least_fragile(self):
         self.assertEqual(analyze.fragility([0.2, math.inf, 1.0]), [-0.2, -1e12, -1.0])

@@ -129,10 +129,17 @@ def clopper_pearson_upper(k, n, alpha=0.05):
 
 
 def recall_at(labels, scores, fraction):
-    order = sorted(range(len(labels)), key=lambda i: -scores[i])
+    """Share of positives among the `fraction` highest scores; ties at the cut-off count proportionally."""
     k = round(fraction * len(labels))
     pos = sum(labels)
-    return sum(labels[i] for i in order[:k]) / pos if pos else None
+    if not pos:
+        return None
+    if k == 0:
+        return 0.0
+    cut = sorted(scores, reverse=True)[k - 1]
+    above = [y for y, s in zip(labels, scores, strict=True) if s > cut]
+    tied = [y for y, s in zip(labels, scores, strict=True) if s == cut]
+    return (sum(above) + sum(tied) * (k - len(above)) / len(tied)) / pos
 
 
 def fragility(crit):
@@ -181,10 +188,10 @@ def descriptive(rows, molecules):
     pairs = [(r["single_conformer_error_D"], bench[r["molecule_id"]]) for r in rows
              if bench.get(r["molecule_id"]) is not None]
     return {"n_complete": len(rows),
-            "at_risk_complete_ensemble": sum(r["at_risk"] for r in rows),
+            "at_risk_crest_ensemble": sum(r["at_risk"] for r in rows),
             "at_risk_benchmark_10_conformers": sum(b > LABEL for _, b in pairs),
-            "complete_larger_than_benchmark": sum(c > b for c, b in pairs),
-            "pairs": [{"molecule_id": r["molecule_id"], "complete_D": r["single_conformer_error_D"],
+            "crest_larger_than_benchmark": sum(c > b for c, b in pairs),
+            "pairs": [{"molecule_id": r["molecule_id"], "crest_D": r["single_conformer_error_D"],
                        "benchmark_D": bench[r["molecule_id"]]} for r in rows]}
 
 
@@ -233,9 +240,9 @@ def summary(res, descriptive_mode):
     if res["n_selected"] and len(res["failures"]) / res["n_selected"] > 0.20:
         lines += ["**More than 20% of the selected molecules failed.**", ""]
     if descriptive_mode:
-        lines += [f"At risk with complete ensembles: {a['at_risk_complete_ensemble']}; with the benchmark's "
-                  f"10 conformers: {a['at_risk_benchmark_10_conformers']}; complete-ensemble error larger in "
-                  f"{a['complete_larger_than_benchmark']} of {len(a['pairs'])} molecules (descriptive, E4)."]
+        lines += [f"At risk with CREST ensembles: {a['at_risk_crest_ensemble']}; with the benchmark's "
+                  f"10 conformers: {a['at_risk_benchmark_10_conformers']}; CREST-ensemble error larger in "
+                  f"{a['crest_larger_than_benchmark']} of {len(a['pairs'])} molecules (descriptive, E4)."]
         return "\n".join(lines) + "\n"
     h1, h2, h3 = a["H1"], a["H2"], a["H3"]
     lines += [f"At-risk molecules: {a['positives']}", "",

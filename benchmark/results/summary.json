@@ -171,7 +171,7 @@
  },
  "energy_methods": [
   {
-   "energy_method": "ωB97X-D/def2-TZVP",
+   "energy_method": "ωB97X-D3/def2-TZVP",
    "n": 607,
    "ensemble_median_D": 0.0119,
    "ensemble_p90_D": 0.1345,
@@ -188,7 +188,7 @@
    ]
   },
   {
-   "energy_method": "MP2",
+   "energy_method": "RI-MP2/cc-pVTZ",
    "n": 599,
    "ensemble_median_D": 0.0097,
    "ensemble_p90_D": 0.1354,
@@ -1190,6 +1190,50 @@
     "0.25": 0.8781,
     "0.5": 0.899,
     "1.0": 0.8723
+   }
+  }
+ },
+ "energy_gap_errors": {
+  "gap_error_vs_dlpno": {
+   "B3LYP-D3BJ/def2-TZVP": {
+    "n_gaps": 5436,
+    "mae_kcal": 0.2824,
+    "median_kcal": 0.1788,
+    "frac_gt_1kcal": 0.0383
+   },
+   "ωB97X-D3/def2-TZVP": {
+    "n_gaps": 5424,
+    "mae_kcal": 0.273,
+    "median_kcal": 0.1702,
+    "frac_gt_1kcal": 0.0352
+   },
+   "B97-3c": {
+    "n_gaps": 5427,
+    "mae_kcal": 0.3429,
+    "median_kcal": 0.2009,
+    "frac_gt_1kcal": 0.0708
+   },
+   "GFN2-xTB": {
+    "n_gaps": 5436,
+    "mae_kcal": 0.8211,
+    "median_kcal": 0.3835,
+    "frac_gt_1kcal": 0.236
+   },
+   "MMFF94": {
+    "n_gaps": 5436,
+    "mae_kcal": 12.2646,
+    "median_kcal": 0.6049,
+    "frac_gt_1kcal": 0.3721
+   }
+  },
+  "mmff_outliers": {
+   "rule": "MMFF94 energy span over the molecule's conformers > 50 kcal/mol",
+   "n_molecules": 57,
+   "without_outliers_n": 554,
+   "without_outliers_frac_gt_0.5": {
+    "ensemble_MMFF94_weights": 0.1426,
+    "unweighted_mean": 0.1534,
+    "single_conformer_DLPNO_min": 0.1137
    }
   }
  }
